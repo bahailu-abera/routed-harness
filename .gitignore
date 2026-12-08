@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+
+# Build artifacts
+dist/
+build/
+*.tsbuildinfo
+
+# Credentials
+.env
+.env.*
+!.env.example
+auth.json
+credentials.json
+*.pem
+*.key
+
+# Local agent state
+.pi/
+
+# Editor files
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+.DS_Store
+EOF
