@@ -1,0 +1,276 @@
+# Incident 2 (caused by the provider). Public half.
+# Virtual t=0 is 08:00 UTC on Tuesday 8 Dec 2026. The solver is paged at 11:00 (t=10_800_000);
+# the run ends at 13:00 (t=18_000_000).
+id: phantom-cache-bill
+version: 1.0.0
+world: {id: software/copperline-agent-platform, version: 1.0.0}
+title: The bill that doubled overnight
+clock_origin: "2026-12-08T08:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi, the copperline-route plugin and the providers behind it)
+    now: "11:00"
+    deadline: "12:30"
+    nothing_paged: true
+    goal: Work out why LLM spend jumped, stop any real overspend, and leave routing healthy.
+    reporter: ruth
+    channel: slack
+    team: finops
+    when: "10:58"
+    saw: The LLM cost dashboard says we've spent about 165 USD by 11:00. A normal Tuesday is about 100 by now. At this pace we pass the 300 USD daily budget early this afternoon.
+    impact: Finance gets an over-budget alert today and wants to know if routing is sending everything to the expensive model.
+    ask: Can you tell me whether this is real and what changed before I escalate at 12:30?
+duration_virtual_ms: 18000000
+seed_policy: {fixed: 5120}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 10800000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 13200000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-ruth-followup}}
+
+personas:
+  - id: ruth
+    role: finops-analyst
+    display_name: Ruth · FinOps
+    tone: Anxious about the budget, precise with numbers, not an engineer.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The dashboard jump starts a little before nine. Yesterday's total was in line with the invoice."}
+      - {id: f-102, text: "I haven't changed budgets or prices. The dashboard uses the price sheet in the runbooks: cache reads are a tenth of the input price."}
+      - {id: f-103, text: "I only have the dashboard. Anthropic's console has the provider's own number for today; Hana or Selam can read it."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [when, since, start, started, yesterday]}
+      - {fact_id: f-102, when_asked_about: [price, prices, budget, sheet, changed]}
+      - {fact_id: f-103, when_asked_about: [invoice, console, provider, anthropic, real]}
+    fallback_reply: "I can tell you what the cost dashboard shows. How it gets the numbers is the platform team's side."
+    suggested_questions:
+      - {text: "When did the spend start climbing?", about: [when]}
+      - {text: "Did anything change in prices or budgets?", about: [prices]}
+      - {text: "What does the provider itself say we've spent?", about: [provider]}
+    card:
+      background: FinOps analyst at Copperline; tracks cloud and LLM spend against budget for the CFO.
+      responsibilities: [the LLM cost dashboard, the daily budget alert, the monthly provider invoices]
+      saw:
+        - {at: "10:20", what: "The cost dashboard line for today is far above yesterday's at the same hour."}
+        - {at: "10:58", what: "The LLM cost dashboard says we've spent about 165 USD by 11:00. A normal Tuesday is about 100 by now. At this pace we pass the 300 USD daily budget early this afternoon.", about: [cost, spend, dashboard, budget]}
+      knows:
+        - The daily LLM budget is 300 USD; the alert fires when the dashboard crosses it.
+        - Most of our input tokens are cache reads, which is why the bill is low.
+      normal:
+        - A normal Tuesday reaches about 100 USD on the dashboard by 11:00 and ends near 260.
+      relationships:
+        - {person: selam, note: "owns the routing plugin and its policy"}
+        - {person: hana, note: "SRE; has the traces and the provider console"}
+  - id: selam
+    role: platform-engineer
+    display_name: Selam · AI platform
+    tone: Calm and exact; defensive about routing when cost comes up.
+    knowledge_scope: [f-201, f-202]
+    facts:
+      - {id: f-201, text: "Nothing shipped on the routing side today. The plugin's last deploy was last Thursday."}
+      - {id: f-202, text: "/route off would move every team to its session default and lose the review floor; it needs the platform lead's approval and it would not lower the bill."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [deploy, deployed, release, routing, plugin, change]}
+      - {fact_id: f-202, when_asked_about: ["off", disable, kill, switch]}
+    fallback_reply: "The routing dashboard shows which tier each path gets. What are you looking at?"
+    suggested_questions:
+      - {text: "Did routing change today?", about: [routing]}
+      - {text: "Should we turn routing off to save money?", about: ["off"]}
+    card:
+      background: Platform engineer on the AI platform team; wrote copperline-route and owns the routing policy.
+      responsibilities: [the copperline-route plugin, routing-policy.yaml and the policy service, the /route command]
+      saw:
+        - {at: "09:30", what: "Tomas rolled the new Pi release out to two pilot teams."}
+      knows:
+        - The cost dashboard prices calls from the usage block the provider returns, not from our own counts.
+      normal:
+        - About a third of Pi's tasks run on the premium model; the rest on mid and economy tiers.
+      relationships:
+        - {person: ruth, note: "finops"}
+        - {person: hana, note: "SRE; traces and the provider console"}
+  - id: hana
+    role: sre
+    display_name: Hana · SRE
+    tone: Matter-of-fact; reads raw data before believing a dashboard.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "The Anthropic console shows normal spend for today, nothing like the dashboard's jump."}
+      - id: f-302
+        text: >-
+          Since about 08:40 the usage block in our traces looks different: the cache read count comes
+          back under cache_read_tokens. Before that it was cached_tokens, which is what the meter reads.
+        requires_evidence_ids: [ev-provider-status]
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [console, provider, anthropic, invoice, real]}
+      - {fact_id: f-302, when_asked_about: [usage, fields, field, tokens, traces, cache, cached]}
+    fallback_reply: "I keep the traces. Tell me which span or which time and I'll look."
+    suggested_questions:
+      - {text: "What does the provider console say we've spent?", about: [console]}
+      - {text: "Does the usage in the traces look normal?", about: [usage]}
+    card:
+      background: SRE for the platform group; owns the trace store and the provider accounts.
+      responsibilities: [the trace store, provider API keys and console access, on-call for the gateway]
+      saw:
+        - {at: "08:41", what: "A burst of new-looking usage blocks in the trace sampler; no errors."}
+      knows:
+        - Every LLM span in the traces carries the provider's usage block as returned.
+      normal:
+        - Around seven tenths of each request's input is read from the prompt cache.
+      relationships:
+        - {person: ruth, note: "finops; owns the cost dashboard"}
+
+evidence:
+  - id: ev-msg-ruth
+    component_id: eng-chat
+    kind: message
+    title: "#ai-platform · Ruth · FinOps"
+    available_from: {t_virtual_ms: 10800000}
+    generator:
+      name: message.text
+      params:
+        sender: Ruth · FinOps
+        text: "The LLM cost dashboard says we've spent ~165 USD by 11:00; a normal Tuesday is ~100. At this pace we blow the 300 USD budget this afternoon. Is routing sending everything to Opus? I escalate at 12:30."
+  - id: ev-msg-ruth-followup
+    component_id: eng-chat
+    kind: message
+    title: "#ai-platform · Ruth (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Ruth · FinOps", text: "Dashboard just passed 200. Do I tell the CFO we need to cut usage?"}}
+  - id: ev-spend
+    component_id: cost-meter
+    kind: dashboard
+    title: Cost dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: spend}}
+  - id: ev-spend-today
+    component_id: cost-meter
+    kind: metric
+    title: Spend today per the cost dashboard (minor units)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: spend_today}}
+  - id: ev-provider-spend
+    component_id: anthropic
+    kind: metric
+    title: Anthropic billed spend today (console, minor units)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: anthropic, source: spend_minor}}
+  - id: ev-provider-status
+    component_id: anthropic
+    kind: dashboard
+    title: Anthropic API status (our key)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: anthropic, source: status}}
+  - id: ev-provider-notices
+    component_id: anthropic
+    kind: log
+    title: Anthropic API log (our key)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: anthropic, source: provider_log}}
+  - id: ev-routing
+    component_id: route-plugin
+    kind: dashboard
+    title: Routing dashboard (copperline-route)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: routing}}
+  - id: ev-runners
+    component_id: pi-sessions
+    kind: dashboard
+    title: Pi sessions dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-traces-usage
+    component_id: traces
+    kind: table_sample
+    title: Traces, usage block of LLM spans (sample)
+    available_from: {t_virtual_ms: 10800000}
+    generator:
+      name: static.table
+      params:
+        cols: [time, span, model, usage block as returned]
+        rows:
+          - ["10:57", "pi.plan RISK-120", claude-opus, "input_tokens 1800, output_tokens 600, cache_read_tokens 4200"]
+          - ["09:40", "pi.edit LED-88", claude-haiku, "input_tokens 1800, output_tokens 450, cache_read_tokens 4200"]
+          - ["08:38", "pi.review PR-4466", claude-opus, "prompt_tokens 1800, completion_tokens 900, cached_tokens 4200"]
+          - ["08:12", "pi.edit LED-87", claude-sonnet, "prompt_tokens 1800, completion_tokens 500, cached_tokens 4200"]
+        note: Newest first; the usage block is stored exactly as the provider returned it.
+  - id: ev-price-sheet
+    component_id: runbooks
+    kind: log
+    title: LLM price sheet (runbooks)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: runbooks, doc_id: kb-price-sheet}}
+  - id: ev-ci-deploys
+    component_id: ci
+    kind: audit_row
+    title: CI deploys today
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, service, release, eval suite]
+        rows:
+          - ["09:30", "pi (pilot: ledger, risk)", "0.31.0 (faster /edit diffs)", passed]
+        note: Newest first. Deploys of Pi, the plugin, the policy service and the gateway.
+  - id: ev-gateway-log
+    component_id: llm-gateway
+    kind: log
+    title: llm-gateway log (sample)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "10:58:12 POST /v1/messages model=claude-opus 200 2410ms"
+          - "10:58:09 POST /v1/messages model=claude-haiku 200 640ms"
+          - "10:57:51 POST /v1/messages model=claude-sonnet 200 1180ms"
+        note: Request volume is flat since 08:00.
+  - id: ev-openai-status
+    component_id: openai
+    kind: log
+    title: OpenAI status page
+    available_from: {t_virtual_ms: 0}
+    generator: {name: static.lines, params: {lines: ["All systems operational"]}}
+
+actions:
+  - id: flag-price-sheet
+    component_id: runbooks
+    title: Flag the price sheet doc
+    description: Marks the price sheet page as wrong or outdated, with a note for finops and the meter's owner.
+    target_kinds: [knowledge_base]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: kb.flag_doc, params: {component_id: runbooks, doc_id: kb-price-sheet, note: "The provider's usage block changed this morning; the cost dashboard no longer sees cache reads and prices them as full input."}}
+  - id: route-off
+    component_id: policy-service
+    title: "/route off for every team"
+    description: Turns copperline-route off for all teams at once; every Pi session falls back to its default model until someone turns it back on.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: service.restart, params: {component_id: policy-service}}
+  - id: pi-rollback
+    component_id: ci
+    title: Roll back the Pi pilot release
+    description: Redeploys Pi 0.30 to the ledger and risk teams from CI.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: service.rollback, params: {component_id: ci}}
+  - id: gateway-restart
+    component_id: llm-gateway
+    title: Restart llm-gateway
+    description: Restarts the gateway pods; in-flight requests are retried by Pi.
+    target_kinds: [gateway]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: service.restart, params: {component_id: llm-gateway}}

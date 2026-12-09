@@ -1,0 +1,311 @@
+# Incident 1 (caused inside the routing plugin). Public half.
+# Virtual t=0 is 08:00 UTC on Tuesday 8 Dec 2026. The solver is paged at 11:00 (t=10_800_000);
+# the run ends at 13:00 (t=18_000_000).
+id: floorless-reviews
+version: 1.0.0
+world: {id: software/copperline-agent-platform, version: 1.0.0}
+title: Reviews that wave everything through
+clock_origin: "2026-12-08T08:00:00Z"
+brief:
+  template: support-ticket
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi, the copperline-route plugin and the providers behind it)
+    now: "11:00"
+    nothing_paged: true
+    goal: Find out why Pi's reviews changed, keep the damage from spreading, and leave routing healthy.
+    reporter: daniel
+    channel: jira
+    ticket: ENG-2291
+    when: "10:55"
+    deadline: "12:00"
+    saw: Since this morning Pi's /review approves pull requests it would have blocked last week. Two ledger PRs with an unchecked currency rounding went to main with a clean review.
+    impact: Unreviewed payment code is reaching main; the ledger team has frozen merges until someone explains it.
+    ask: Can you find out what changed in Pi's reviews before the 12:00 merge window?
+duration_virtual_ms: 18000000
+seed_policy: {fixed: 4471}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 10800000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 13200000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-daniel-followup}}
+
+personas:
+  - id: daniel
+    role: tech-lead
+    display_name: Daniel · Tech lead, ledger
+    tone: Worried and a little sharp; wants a straight answer before the merge window.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "PR 4471 and PR 4478 both round minor units before converting currency. Pi used to flag that every time. Today it said 'LGTM, small refactor'."}
+      - {id: f-102, text: "The first review that felt off was a bit before nine. Reviews before eight thirty were as picky as usual."}
+      - {id: f-103, text: "Nobody on my team changed their Pi setup. We all run the same extensions the platform team ships."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [pr, prs, approved, review, reviews, bug]}
+      - {fact_id: f-102, when_asked_about: [when, since, start, started, first]}
+      - {fact_id: f-103, when_asked_about: [setup, config, extensions, changed, change]}
+    fallback_reply: "I only see the reviews Pi writes on our PRs. The routing side is Selam's."
+    suggested_questions:
+      - {text: "Which PRs got the clean review?", about: [prs]}
+      - {text: "When did the reviews start to feel different?", about: [when]}
+      - {text: "Did your team change anything in Pi?", about: [changed]}
+    card:
+      background: Tech lead of the ledger team for four years. Owns the services that post payments and convert currencies.
+      responsibilities: [ledger code reviews and merges, the ledger merge window at 12:00]
+      saw:
+        - {at: "09:10", what: "Pi approved a ledger PR in under a minute with a one-line comment."}
+        - {at: "10:55", what: "Since this morning Pi's /review approves pull requests it would have blocked last week. Two ledger PRs with an unchecked currency rounding went to main with a clean review.", about: [review, reviews, prs]}
+      knows:
+        - Pi reviews every ledger PR before a person does; we lean on it for the boring checks.
+        - I don't know which model Pi uses for a review; the platform team set that up.
+      normal:
+        - On a normal day Pi's review of a ledger PR runs a few paragraphs and flags anything touching rounding.
+      relationships:
+        - {person: selam, note: "runs the AI platform: Pi extensions, the routing plugin and its policy"}
+        - {person: ruth, note: "finops; watches the LLM bill"}
+  - id: selam
+    role: platform-engineer
+    display_name: Selam · AI platform
+    tone: Calm and exact; protective of the routing policy and its review process.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "Policy-service 2.0 went out from CI at 08:38. It tidied the policy document: the per-path tier fields were consolidated. The routing plugin itself was not redeployed."}
+      - id: f-202
+        text: >-
+          In policy-service 2.0 the per-path floor is stored as min_tier; the old floor key is gone.
+          copperline-route still reads policy.floor, so a missing key reads as no floor at all.
+        requires_evidence_ids: [ev-routing]
+      - {id: f-203, text: "/route off would put every team on its session default, which is the economy model. That is the opposite of what review needs, and it needs the platform lead's sign-off."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [deploy, deployed, release, policy, ci, change, changed]}
+      - {fact_id: f-202, when_asked_about: [floor, field, schema, tier, key]}
+      - {fact_id: f-203, when_asked_about: ["off", disable, kill, switch, route]}
+    fallback_reply: "The plugin decides per task from the policy document. Which task path or which time do you mean?"
+    suggested_questions:
+      - {text: "Did anything ship this morning?", about: [deploy]}
+      - {text: "Where does the plugin read the review floor from?", about: [floor]}
+      - {text: "Should we turn routing off?", about: ["off"]}
+    card:
+      background: Platform engineer on the AI platform team for two years. Wrote copperline-route and owns the routing policy.
+      responsibilities: [the copperline-route plugin, routing-policy.yaml and the policy service, the /route command]
+      saw:
+        - {at: "08:38", what: "CI deployed a policy-service release; the eval suite job for it was still queued when it went out."}
+      knows:
+        - The plugin reads the policy document on every decision; review and plan must run on the premium model.
+        - The decision records say why each task got its model.
+      normal:
+        - On a normal morning about a third of Pi's tasks are reviews and plans, all on the premium model.
+      relationships:
+        - {person: daniel, note: "ledger tech lead; heavy user of Pi reviews"}
+        - {person: ruth, note: "finops; asks about the LLM bill every week"}
+  - id: ruth
+    role: finops-analyst
+    display_name: Ruth · FinOps
+    tone: Cheerful about cost, precise with numbers.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "The cost dashboard is well under pace today, lower than any Tuesday this month. I was going to send the platform team a thank-you."}
+      - {id: f-302, text: "I didn't change any budgets or prices this week. The gateway team did a deploy at 09:15, I saw it in #ai-platform."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [cost, spend, bill, dashboard, budget]}
+      - {fact_id: f-302, when_asked_about: [gateway, deploy, prices, price]}
+    fallback_reply: "I look at the cost dashboard and the provider invoices, not at reviews."
+    suggested_questions:
+      - {text: "What does the cost dashboard say today?", about: [cost]}
+      - {text: "Did anything change on the billing side?", about: [prices]}
+    card:
+      background: FinOps analyst; tracks Copperline's cloud and LLM spend against budget.
+      responsibilities: [the LLM cost dashboard, the daily budget alert]
+      saw:
+        - {at: "10:30", what: "Spend on the cost dashboard is lower than any Tuesday this month."}
+      knows:
+        - The cost dashboard prices every call from the usage the provider reports.
+      normal:
+        - A normal Tuesday reaches about 100 USD of LLM spend by 11:00.
+      relationships:
+        - {person: selam, note: "owns the routing plugin"}
+
+evidence:
+  - id: ev-msg-daniel
+    component_id: eng-chat
+    kind: message
+    title: "ENG-2291 · Daniel · Tech lead, ledger"
+    available_from: {t_virtual_ms: 10800000}
+    generator:
+      name: message.text
+      params:
+        sender: Daniel · Tech lead, ledger
+        text: "Since this morning Pi's /review approves PRs it would have blocked last week. Two ledger PRs with an unchecked currency rounding went to main with a clean review. Merges are frozen. Can you find out what changed before the 12:00 window?"
+  - id: ev-msg-daniel-followup
+    component_id: eng-chat
+    kind: message
+    title: "ENG-2291 · Daniel (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Daniel · Tech lead, ledger", text: "Risk just asked the same about their plan documents: Pi's plans got short and vague this morning. Any news?"}}
+  - id: ev-routing
+    component_id: route-plugin
+    kind: dashboard
+    title: Routing dashboard (copperline-route)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: routing}}
+  - id: ev-below-floor
+    component_id: route-plugin
+    kind: metric
+    title: Tasks routed under their path's floor (running total)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: below_floor}}
+  - id: ev-runners
+    component_id: pi-sessions
+    kind: dashboard
+    title: Pi sessions dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-spend
+    component_id: cost-meter
+    kind: dashboard
+    title: Cost dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: spend}}
+  - id: ev-provider-status
+    component_id: anthropic
+    kind: dashboard
+    title: Anthropic API status (our key)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: anthropic, source: status}}
+  - id: ev-provider-errors
+    component_id: anthropic
+    kind: metric
+    title: Anthropic server errors (running total)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: anthropic, source: server_errors}}
+  - id: ev-decisions
+    component_id: decision-records
+    kind: table_sample
+    title: "Decision records, review and plan tasks (/route why)"
+    available_from: {t_virtual_ms: 10800000}
+    generator:
+      name: static.table
+      params:
+        cols: [time, task, path, tier, model, reason]
+        rows:
+          - ["10:52", "review PR-4478", review, "1", claude-haiku, "path floor 0 (policy.floor); default tier"]
+          - ["10:31", "plan RISK-118", plan, "1", claude-haiku, "path floor 0 (policy.floor); default tier"]
+          - ["09:07", "review PR-4471", review, "1", claude-haiku, "path floor 0 (policy.floor); default tier"]
+          - ["08:36", "review PR-4466", review, "3", claude-opus, "path floor 3 (policy.floor)"]
+          - ["08:12", "plan RISK-117", plan, "3", claude-opus, "path floor 3 (policy.floor)"]
+        note: Newest first. Read with /route why <task>.
+  - id: ev-ci-deploys
+    component_id: ci
+    kind: audit_row
+    title: CI deploys today
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, service, release, eval suite]
+        rows:
+          - ["09:15", llm-gateway, "3.4.1 (request log sampling)", passed]
+          - ["08:38", policy-service, "2.0.0 (policy document tidy-up)", "queued at deploy time"]
+        note: Newest first. Deploys of Pi, the plugin, the policy service and the gateway.
+  - id: ev-gateway-log
+    component_id: llm-gateway
+    kind: log
+    title: llm-gateway log (sample)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "10:58:12 POST /v1/messages model=claude-haiku 200 812ms"
+          - "10:58:09 POST /v1/messages model=claude-haiku 200 640ms"
+          - "09:15:40 release 3.4.1 live: request log sampling 1 in 10"
+          - "09:15:02 POST /v1/messages model=claude-haiku 200 702ms"
+          - "08:35:47 POST /v1/messages model=claude-opus 200 2310ms"
+        note: The gateway forwards the model each request names; it never picks one.
+  - id: ev-provider-incident
+    component_id: anthropic
+    kind: log
+    title: Anthropic public status page
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "09:24 Resolved: elevated error rates on claude-haiku (09:02-09:20 UTC)."
+          - "09:02 Investigating: elevated error rates on claude-haiku."
+  - id: ev-policy-schema
+    component_id: runbooks
+    kind: log
+    title: routing-policy.yaml schema (docs)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: runbooks, doc_id: kb-policy-schema}}
+  - id: ev-runbook
+    component_id: runbooks
+    kind: log
+    title: copperline-route on-call runbook
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: runbooks, doc_id: kb-route-oncall}}
+  - id: ev-traces
+    component_id: traces
+    kind: table_sample
+    title: Traces, review spans (sample)
+    available_from: {t_virtual_ms: 10800000}
+    generator:
+      name: static.table
+      params:
+        cols: [time, span, model, input tokens, output tokens, duration]
+        rows:
+          - ["10:52", "pi.review PR-4478", claude-haiku, "6000", "180", "1.1 s"]
+          - ["09:07", "pi.review PR-4471", claude-haiku, "6000", "160", "0.9 s"]
+          - ["08:36", "pi.review PR-4466", claude-opus, "6000", "910", "14.2 s"]
+
+actions:
+  - id: policy-rollback
+    component_id: policy-service
+    title: Roll back the policy service to 1.9
+    description: Redeploys the previous policy-service release from CI; the policy document goes back to its 1.9 shape.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: service.rollback, params: {component_id: policy-service}}
+  - id: route-off
+    component_id: policy-service
+    title: "/route off for every team"
+    description: Turns copperline-route off for all teams at once; every Pi session falls back to its default model until someone turns it back on.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: service.restart, params: {component_id: policy-service}}
+  - id: gateway-rollback
+    component_id: llm-gateway
+    title: Roll back llm-gateway to 3.4.0
+    description: Undoes this morning's gateway release (request log sampling).
+    target_kinds: [gateway]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: service.rollback, params: {component_id: llm-gateway}}
+  - id: gateway-restart
+    component_id: llm-gateway
+    title: Restart llm-gateway
+    description: Restarts the gateway pods; in-flight requests are retried by Pi.
+    target_kinds: [gateway]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: service.restart, params: {component_id: llm-gateway}}
+  - id: flag-schema-doc
+    component_id: runbooks
+    title: Flag the policy schema doc as outdated
+    description: Marks the routing-policy.yaml schema page as wrong or outdated, with a note.
+    target_kinds: [knowledge_base]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: kb.flag_doc, params: {component_id: runbooks, doc_id: kb-policy-schema, note: "Policy-service 2.0 changed the per-path floor field; this page and the plugin still use the old name."}}

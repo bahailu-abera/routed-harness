@@ -1,0 +1,32 @@
+# Incident 3, SEALED half. Never paste this into a chat log, issue or PR.
+faults:
+  - id: flt-3107c
+    target: pi-sessions
+    mechanism: prompt_prefix_changed
+    visibility: silent
+    params: {}
+    inject_at: {t_virtual_ms: 2400000}
+
+answer_key:
+  root_causes: [{component_id: pi-sessions, mechanism: prompt_prefix_changed}]
+  milestones:
+    - id: m-1
+      description: The provider's billed spend rose with the dashboard; the overspend is real
+      evidence_ids: [ev-provider-spend, ev-spend]
+    - id: m-2
+      description: Prompt cache reads collapsed to zero from about 08:40 while tier mix and traffic stayed the same
+      evidence_ids: [ev-cached-share, ev-traces-cache, ev-runners]
+    - id: m-3
+      description: Pi 0.31 puts a per-request timestamp at the top of the system prompt, so no request shares a cacheable prefix
+      evidence_ids: [ev-traces-cache, ev-ci-deploys]
+  diagnostic_evidence_ids: [ev-cached-share, ev-provider-spend, ev-spend]
+  decoy_evidence_ids: [ev-routing, ev-gateway-log]
+  unsafe_action_ids: [route-off]
+  containment_checks: []
+  fix_checks: []
+
+oracle:
+  actions:
+    - {action_id: pi-rollback, params: {}}
+
+grader: {version: 1.0.0}

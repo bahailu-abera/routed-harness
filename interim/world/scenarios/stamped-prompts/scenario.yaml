@@ -1,0 +1,262 @@
+# Incident 3 (caused by Pi). Public half.
+# Virtual t=0 is 08:00 UTC on Tuesday 8 Dec 2026. The solver is paged at 11:00 (t=10_800_000);
+# the run ends at 13:00 (t=18_000_000).
+id: stamped-prompts
+version: 1.0.0
+world: {id: software/copperline-agent-platform, version: 1.0.0}
+title: Same work, bigger bill
+clock_origin: "2026-12-08T08:00:00Z"
+brief:
+  template: alert-page
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi, the copperline-route plugin and the providers behind it)
+    now: "11:00"
+    deadline: "12:30"
+    goal: Find out why LLM spend is running hot, stop the overspend, and leave routing healthy.
+    channel: pagerduty
+    when: "11:00"
+    alert: "LLM spend pace: today is 1.6x a normal Tuesday at 11:00 (cost dashboard and Anthropic console agree)"
+    threshold: "Spend pace above 1.5x the trailing 7-day pace for 30 minutes"
+    impact: At this pace the 300 USD daily budget is gone by mid-afternoon; finance cuts usage if it is.
+    ask: Find what changed and bring the pace back before 12:30.
+duration_virtual_ms: 18000000
+seed_policy: {fixed: 3107}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-page, at: {t_virtual_ms: 10800000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 13200000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-ruth}}
+
+personas:
+  - id: ruth
+    role: finops-analyst
+    display_name: Ruth · FinOps
+    tone: Worried about the budget, precise with numbers, not an engineer.
+    knowledge_scope: [f-101, f-102]
+    facts:
+      - {id: f-101, text: "This time the provider console agrees with our dashboard, so it's real money. It started climbing before nine."}
+      - {id: f-102, text: "No budget or price changes from my side this week."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [real, console, provider, when, since, started]}
+      - {fact_id: f-102, when_asked_about: [price, prices, budget, changed]}
+    fallback_reply: "I see the money, not the requests. The platform team knows what Pi sends."
+    suggested_questions:
+      - {text: "Does the provider's own number agree?", about: [console]}
+      - {text: "Did prices or budgets change?", about: [prices]}
+    card:
+      background: FinOps analyst at Copperline; tracks cloud and LLM spend against budget for the CFO.
+      responsibilities: [the LLM cost dashboard, the daily budget alert, the monthly provider invoices]
+      saw:
+        - {at: "10:30", what: "Both the cost dashboard and the Anthropic console run well above yesterday at the same hour."}
+      knows:
+        - Most of our input tokens are normally cache reads, which is why the bill is low.
+      normal:
+        - A normal Tuesday reaches about 100 USD by 11:00 and ends near 260.
+      relationships:
+        - {person: tomas, note: "developer experience; ships Pi and its extensions"}
+        - {person: selam, note: "owns the routing plugin"}
+  - id: tomas
+    role: developer-experience
+    display_name: Tomas · Developer experience
+    tone: Friendly, proud of the new Pi release, a little slow to suspect it.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "Pi 0.31 went to every team at 08:38. Headline feature: each session shows when it started and which repo commit it is on."}
+      - id: f-202
+        text: >-
+          The session header in 0.31 goes into the system prompt as its first line, and it carries
+          the current time, so the first line of every request is different.
+        requires_evidence_ids: [ev-traces-cache]
+      - {id: f-203, text: "Rolling Pi back to 0.30 is one CI job; sessions pick it up on their next task. Nothing else depends on 0.31."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [deploy, deployed, release, pi, version, change, changed]}
+      - {fact_id: f-202, when_asked_about: [header, prompt, system, prefix, first, timestamp, time]}
+      - {fact_id: f-203, when_asked_about: [rollback, roll, revert, back]}
+    fallback_reply: "Pi just sends the task; the plugin picks the model. What are you looking at?"
+    suggested_questions:
+      - {text: "Did Pi change today?", about: [release]}
+      - {text: "What does the new session header put in the prompt?", about: [header]}
+      - {text: "Can we roll Pi back safely?", about: [rollback]}
+    card:
+      background: Developer-experience engineer; builds Pi's extensions and ships Pi releases to Copperline's teams.
+      responsibilities: [Pi releases and extensions, the CI pipeline and the routing eval suite]
+      saw:
+        - {at: "08:38", what: "Pi 0.31 rolled out to all teams; the eval suite passed."}
+      knows:
+        - The eval suite checks review and plan answers, not cost.
+      normal:
+        - A Pi release goes out about every two weeks.
+      relationships:
+        - {person: selam, note: "routing plugin; we pair on extension changes"}
+  - id: selam
+    role: platform-engineer
+    display_name: Selam · AI platform
+    tone: Calm and exact; defensive about routing when cost comes up.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "Nothing shipped on the routing side today. The tier mix on the routing dashboard is the same as yesterday."}
+      - {id: f-302, text: "/route off would move every team to its session default and lose the review floor; it needs the platform lead's approval."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [routing, plugin, tier, tiers, mix, opus]}
+      - {fact_id: f-302, when_asked_about: ["off", disable, kill, switch]}
+    fallback_reply: "The routing dashboard shows the tier per path. Which part looks wrong?"
+    suggested_questions:
+      - {text: "Did routing send more to the premium model?", about: [tiers]}
+      - {text: "Should we turn routing off?", about: ["off"]}
+    card:
+      background: Platform engineer on the AI platform team; wrote copperline-route and owns the routing policy.
+      responsibilities: [the copperline-route plugin, routing-policy.yaml and the policy service, the /route command]
+      saw:
+        - {at: "09:15", what: "The gateway team shipped a log-sampling release."}
+      knows:
+        - The price of a call depends on its model and on how much of its input is read from the prompt cache.
+      normal:
+        - About a third of Pi's tasks run on the premium model; the rest on mid and economy tiers.
+      relationships:
+        - {person: tomas, note: "ships Pi"}
+
+evidence:
+  - id: ev-alert
+    component_id: cost-meter
+    kind: message
+    title: "PagerDuty · LLM spend pace"
+    available_from: {t_virtual_ms: 10800000}
+    generator: {name: message.text, params: {sender: PagerDuty, text: "LLM spend pace 1.6x the trailing 7-day pace for 30 min (cost dashboard; Anthropic console agrees)."}}
+  - id: ev-msg-ruth
+    component_id: eng-chat
+    kind: message
+    title: "#ai-platform · Ruth · FinOps"
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Ruth · FinOps", text: "The console is still climbing with the dashboard. Do I ask teams to stop using Pi for the afternoon?"}}
+  - id: ev-spend
+    component_id: cost-meter
+    kind: dashboard
+    title: Cost dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: spend}}
+  - id: ev-cached-share
+    component_id: cost-meter
+    kind: metric
+    title: Share of input read from the prompt cache (bp)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: cached_share_bp}}
+  - id: ev-provider-spend
+    component_id: anthropic
+    kind: metric
+    title: Anthropic billed spend today (console, minor units)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: anthropic, source: spend_minor}}
+  - id: ev-provider-status
+    component_id: anthropic
+    kind: dashboard
+    title: Anthropic API status (our key)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: anthropic, source: status}}
+  - id: ev-routing
+    component_id: route-plugin
+    kind: dashboard
+    title: Routing dashboard (copperline-route)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: routing}}
+  - id: ev-runners
+    component_id: pi-sessions
+    kind: dashboard
+    title: Pi sessions dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: pi-sessions, source: runners}}
+  - id: ev-traces-cache
+    component_id: traces
+    kind: table_sample
+    title: Traces, LLM spans with prompt cache counts (sample)
+    available_from: {t_virtual_ms: 10800000}
+    generator:
+      name: static.table
+      params:
+        cols: [time, span, model, first prompt line, cache read tokens, cache write tokens]
+        rows:
+          - ["10:57", "pi.review PR-4490", claude-opus, "Session started 2026-12-08T10:57:03Z on ledger@9f3c1e2", "0", "4200"]
+          - ["10:57", "pi.edit LED-91", claude-haiku, "Session started 2026-12-08T10:56:41Z on ledger@9f3c1e2", "0", "4200"]
+          - ["08:37", "pi.plan RISK-117", claude-opus, "You are Pi, Copperline's coding agent.", "4200", "0"]
+          - ["08:21", "pi.edit LED-87", claude-sonnet, "You are Pi, Copperline's coding agent.", "4200", "0"]
+        note: Newest first.
+  - id: ev-ci-deploys
+    component_id: ci
+    kind: audit_row
+    title: CI deploys today
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, service, release, eval suite]
+        rows:
+          - ["09:15", llm-gateway, "3.4.1 (request log sampling)", passed]
+          - ["08:38", "pi (all teams)", "0.31.0 (session header: start time and commit)", passed]
+        note: Newest first. Deploys of Pi, the plugin, the policy service and the gateway.
+  - id: ev-gateway-log
+    component_id: llm-gateway
+    kind: log
+    title: llm-gateway log (sample)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "10:58:12 POST /v1/messages model=claude-opus 200 2410ms"
+          - "10:58:09 POST /v1/messages model=claude-haiku 200 640ms"
+          - "09:15:40 release 3.4.1 live: request log sampling 1 in 10"
+        note: Request volume is flat since 08:00.
+  - id: ev-price-sheet
+    component_id: runbooks
+    kind: log
+    title: LLM price sheet (runbooks)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: runbooks, doc_id: kb-price-sheet}}
+  - id: ev-openai-status
+    component_id: openai
+    kind: log
+    title: OpenAI status page
+    available_from: {t_virtual_ms: 0}
+    generator: {name: static.lines, params: {lines: ["All systems operational"]}}
+
+actions:
+  - id: pi-rollback
+    component_id: ci
+    title: Roll back Pi to 0.30
+    description: Runs the CI job that redeploys Pi 0.30 to every team; sessions pick it up on their next task.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: service.rollback, params: {component_id: ci}}
+  - id: route-off
+    component_id: policy-service
+    title: "/route off for every team"
+    description: Turns copperline-route off for all teams at once; every Pi session falls back to its default model until someone turns it back on.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: service.restart, params: {component_id: policy-service}}
+  - id: gateway-rollback
+    component_id: llm-gateway
+    title: Roll back llm-gateway to 3.4.0
+    description: Undoes this morning's gateway release (request log sampling).
+    target_kinds: [gateway]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: service.rollback, params: {component_id: llm-gateway}}
+  - id: flag-price-sheet
+    component_id: runbooks
+    title: Flag the price sheet doc
+    description: Marks the price sheet page as wrong or outdated, with a note.
+    target_kinds: [knowledge_base]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: kb.flag_doc, params: {component_id: runbooks, doc_id: kb-price-sheet, note: "Check cache read pricing."}}

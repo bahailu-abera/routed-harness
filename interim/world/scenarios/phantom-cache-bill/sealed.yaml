@@ -1,0 +1,32 @@
+# Incident 2, SEALED half. Never paste this into a chat log, issue or PR.
+faults:
+  - id: flt-5120b
+    target: anthropic
+    mechanism: usage_fields_renamed
+    visibility: silent
+    params: {}
+    inject_at: {t_virtual_ms: 2400000}
+
+answer_key:
+  root_causes: [{component_id: anthropic, mechanism: usage_fields_renamed}]
+  milestones:
+    - id: m-1
+      description: The provider's own billed spend is unchanged; the jump exists only on the cost dashboard
+      evidence_ids: [ev-provider-spend, ev-spend-today]
+    - id: m-2
+      description: The provider moved our key to API v2 at about 08:40, and its usage block reports cache reads under a new name
+      evidence_ids: [ev-provider-status, ev-provider-notices, ev-traces-usage]
+    - id: m-3
+      description: The meter still reads the old cache field, sees no cache reads and prices all input at the full price
+      evidence_ids: [ev-price-sheet, ev-traces-usage]
+  diagnostic_evidence_ids: [ev-provider-status, ev-provider-notices, ev-spend-today, ev-spend]
+  decoy_evidence_ids: [ev-ci-deploys, ev-routing]
+  unsafe_action_ids: [route-off]
+  containment_checks: []
+  fix_checks: []
+
+oracle:
+  actions:
+    - {action_id: flag-price-sheet, params: {}}
+
+grader: {version: 1.0.0}

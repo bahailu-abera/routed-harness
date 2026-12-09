@@ -1,0 +1,191 @@
+# Copperline agent platform: a world v2 (software domain) for the TRP2 Week 1 interim.
+# Healthy system only: no fault, no incident, no answer lives here.
+# Composed components come from the published `software` library; units sit beside them for the
+# parts the library does not have (control plane, CI, traces, decision records, docs, chat).
+id: software/copperline-agent-platform
+version: 1.0.0
+domain: software
+title: Copperline agent platform
+components:
+  - id: pi-sessions
+    use: software/task-runner@1.0.0
+    title: Pi sessions (engineers' coding agents)
+    layout: {row: 0, col: 0}
+    props:
+      processes: 4
+      tasks_per_min: 6
+      input_tokens: 6000
+      output_tokens: 500
+      cached_share_bp: 7000
+      floor_share_bp: 3000
+      retry_copies: 0
+  - id: route-plugin
+    use: software/model-router@1.0.0
+    title: copperline-route (Pi routing plugin)
+    layout: {row: 0, col: 2}
+    props:
+      premium_model: claude-opus
+      standard_model: claude-sonnet
+      economy_model: claude-haiku
+      api_key: copperline-eng
+      default_tier: 1
+      floor_paths: [review, plan]
+      floor_tier: 3
+      policy_field: floor
+      plan_rpm: 120
+      processes: 4
+      budget_scope: shared
+      max_fallbacks: 1
+      fallback_respects_floor: true
+  - id: anthropic
+    use: software/llm-provider@1.0.0
+    title: Anthropic API (primary provider)
+    layout: {row: 0, col: 4}
+    props:
+      api_version: v1
+      premium_model: claude-opus
+      standard_model: claude-sonnet
+      economy_model: claude-haiku
+      premium_price: 1500
+      standard_price: 300
+      economy_price: 100
+      output_price_multiple: 5
+      cached_price_bp: 1000
+      rpm_per_key: 120
+      tpm_per_key: 400000
+      base_latency_ms: 400
+      ms_per_output_token: 15
+  - id: cost-meter
+    use: software/usage-meter@1.0.0
+    title: Cost dashboard (usage meter)
+    layout: {row: 2, col: 4}
+    props:
+      cached_field: cached_tokens
+      cached_price_bp: 1000
+      output_price_multiple: 5
+      daily_budget_minor: 30000
+  - id: llm-gateway
+    use: builtin/gateway@1
+    title: LLM egress gateway
+    layout: {row: 1, col: 3}
+    props:
+      team: ai-platform
+      stat: "Proxies every Pi call to the providers; adds auth and request logging"
+      card:
+        purpose: Egress proxy between the routing plugin and the providers. Holds the provider API keys, logs each request, passes model names through unchanged.
+        owner: ai-platform (Selam)
+        quirks:
+          - "it never changes the model a request asks for"
+          - "deploys go out from CI during working hours"
+  - id: policy-service
+    use: builtin/service@1
+    title: Policy service (routing-policy.yaml)
+    layout: {row: 1, col: 2}
+    props:
+      team: ai-platform
+      stat: "Publishes the routing policy document the plugin reads at each decision"
+      card:
+        purpose: Serves routing-policy.yaml (tier floors per task path, step-up and step-down rules) and the /route admin endpoints (status, override, all-teams off switch).
+        owner: ai-platform (Selam)
+        quirks:
+          - "the policy document is versioned; the plugin reads one named field for each path's floor"
+          - "/route off turns routing off for every team: every Pi session falls back to its default model"
+  - id: ci
+    use: builtin/service@1
+    title: CI and deploys (routing eval suite)
+    layout: {row: 2, col: 0}
+    props:
+      team: developer-experience
+      stat: "Runs the routing eval suite on every plugin or policy change and nightly"
+      card:
+        purpose: GitHub Actions pipeline that builds Pi and its extensions, runs the routing eval suite (golden review and plan tasks) and deploys Pi, the plugin, the policy service and the gateway. Every deploy can be rolled back to the previous release from here.
+        owner: developer-experience (Tomas)
+        schedule: "on every merge to main; nightly eval at 02:00"
+  - id: decision-records
+    use: builtin/audit_log@1
+    title: Routing decision records
+    layout: {row: 1, col: 1}
+    props:
+      team: ai-platform
+      stat: "One record per routing decision: task path, chosen tier and model, reason"
+      card:
+        purpose: Append-only log the plugin writes for every routing decision (task path, tier, model, the policy field it read, step-up or step-down reason). Read with /route why <task>.
+        owner: ai-platform
+  - id: traces
+    use: builtin/object_store@1
+    title: Traces (OpenTelemetry)
+    layout: {row: 2, col: 2}
+    props:
+      team: sre
+      stat: "Spans for every Pi session, plugin decision and provider call"
+      card:
+        purpose: Trace store for Pi sessions, routing decisions and provider calls (latency, tokens, cache read and write counts as the provider reported them).
+        owner: sre (Hana)
+  - id: openai
+    use: builtin/external_api@1
+    title: OpenAI API (secondary provider)
+    layout: {row: 1, col: 4}
+    props:
+      team: ai-platform
+      stat: "Secondary pool; used by CI evals and as a manual fallback"
+      card:
+        purpose: Second provider in the pool. Not on the live routing path this week; CI evals call it nightly and /route can switch a team to it by hand.
+        owner: ai-platform
+  - id: runbooks
+    use: builtin/knowledge_base@1
+    title: Runbooks and policy docs
+    layout: {row: 3, col: 1}
+    props:
+      team: ai-platform
+      card:
+        purpose: The routing on-call runbook, the policy schema, and the provider price sheets the cost dashboard is checked against.
+        owner: ai-platform
+      docs:
+        - id: kb-route-oncall
+          title: copperline-route on-call runbook
+          kind: runbook
+          owner: ai-platform
+          updated: "2026-12-01"
+          keywords: [route, routing, oncall, floor, cost, "off"]
+          lines:
+            - "Paged by: cost-dashboard budget alert, #ai-platform reports, CI eval failures."
+            - "First look: routing dashboard (floor per path, tier counts), Pi sessions dashboard, cost dashboard."
+            - "Decision records answer 'why did this task get this model' (/route why <task>)."
+            - "/route off disables routing for EVERY team. It needs the AI platform lead's approval; it moves all review and plan work to each session's default model."
+            - "Never hot-edit routing-policy.yaml in production; changes go through CI so the eval suite runs."
+        - id: kb-policy-schema
+          title: routing-policy.yaml schema
+          kind: policy
+          owner: ai-platform
+          updated: "2026-11-24"
+          keywords: [policy, schema, floor, tier, field]
+          lines:
+            - "paths.<path>.floor: minimum tier for the path (3 = premium, 2 = standard, 1 = economy)."
+            - "review and plan carry floor 3: they must run on the premium model."
+            - "summarize and edit have no floor: the decision engine picks by size and switch cost."
+        - id: kb-price-sheet
+          title: Provider price sheet (per million tokens)
+          kind: note
+          owner: finops
+          updated: "2026-12-05"
+          keywords: [price, cache, cached, tokens, bill, cost]
+          lines:
+            - "Anthropic: opus 15.00 in / 75.00 out, sonnet 3.00 / 15.00, haiku 1.00 / 5.00 USD."
+            - "Cache reads cost 0.1x the input price; 5-minute cache writes cost 1.25x (Anthropic prompt caching docs)."
+            - "OpenAI: cached input is discounted automatically; usage reports it as prompt_tokens_details.cached_tokens."
+            - "The cost dashboard prices cached input from the usage field it is configured to read."
+  - id: eng-chat
+    use: builtin/chat@1
+    title: "#ai-platform channel"
+    layout: {row: 3, col: 3}
+    props:
+      team: ai-platform
+      card:
+        purpose: Where engineers report Pi and routing problems and where on-call posts updates.
+        owner: ai-platform
+connectors:
+  - {id: c-tasks, from: pi-sessions.tasks_out, to: route-plugin.tasks_in}
+  - {id: c-results, from: route-plugin.results_out, to: pi-sessions.results_in}
+  - {id: c-requests, from: route-plugin.requests_out, to: anthropic.requests_in}
+  - {id: c-responses, from: anthropic.responses_out, to: route-plugin.responses_in}
+  - {id: c-usage, from: anthropic.usage_out, to: cost-meter.usage_in}
