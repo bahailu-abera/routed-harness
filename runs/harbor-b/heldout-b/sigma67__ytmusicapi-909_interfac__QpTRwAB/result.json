@@ -1,0 +1,137 @@
+{
+    "id": "db154b36-93ae-47a4-aa9d-ecd1e34ebf72",
+    "task_name": "swe-rebench/sigma67__ytmusicapi-909_interface",
+    "trial_name": "sigma67__ytmusicapi-909_interfac__QpTRwAB",
+    "trial_uri": "file:///home/bahailu/Documents/routed-harness/runs/harbor-b/heldout-b/sigma67__ytmusicapi-909_interfac__QpTRwAB",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "sigma67__ytmusicapi-909_interface",
+        "ref": "sha256:0ae897d34831274cdc8d8d25139898c0ef06074dc5c72982fac63b3123af9988"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "30375d64af3679e013b1a8aa5e2862d695bb9db11168fa223ba85e745ee5c5ae",
+    "config": {
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/sigma67__ytmusicapi-909_interface",
+            "ref": "sha256:0ae897d34831274cdc8d8d25139898c0ef06074dc5c72982fac63b3123af9988",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "sigma67__ytmusicapi-909_interfac__QpTRwAB",
+        "trials_dir": "/home/bahailu/Documents/routed-harness/runs/harbor-b/heldout-b",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "evaluation.harbor_pi_agent:CopperlinePi",
+            "import_path": null,
+            "model_name": "openrouter/nvidia/nemotron-3.5-lightning:free",
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "include_logs": [
+                "copperline-loaded.json",
+                "copperline-traces/**",
+                "pi/**",
+                "execution-events.jsonl",
+                "execution-status.json",
+                "copperline-workdir.json"
+            ],
+            "kwargs": {
+                "version": "1.8.0",
+                "load_extension": false,
+                "routing": "off",
+                "thinking": "low"
+            },
+            "env": {
+                "COPPERLINE_ROUTING": "off",
+                "COPPERLINE_EVAL_MODE": "heldout",
+                "COPPERLINE_ALLOW_FORCE_SEQUENCE": "0"
+            },
+            "mcp_servers": []
+        },
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "artifacts": [
+            "/logs/agent/copperline-loaded.json",
+            "/logs/agent/copperline-traces",
+            "/logs/agent/pi"
+        ],
+        "extra_instruction_paths": [],
+        "job_id": "66d4bae8-e702-4685-964d-3443e190f2d3"
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "nvidia/nemotron-3.5-lightning:free",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 0,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 0,
+        "cost_usd": null,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "exception_info": null,
+    "started_at": "2026-12-12T18:36:42.314051Z",
+    "finished_at": "2026-12-12T18:40:17.300953Z",
+    "environment_setup": {
+        "started_at": "2026-12-12T18:36:42.315381Z",
+        "finished_at": "2026-12-12T18:36:47.363151Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-12T18:36:47.363187Z",
+        "finished_at": "2026-12-12T18:39:43.294901Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-12T18:39:43.294978Z",
+        "finished_at": "2026-12-12T18:40:02.320272Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-12T18:40:03.604218Z",
+        "finished_at": "2026-12-12T18:40:05.560065Z"
+    },
+    "step_results": null
+}

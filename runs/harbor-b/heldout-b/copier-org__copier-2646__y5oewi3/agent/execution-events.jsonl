@@ -1,0 +1,2 @@
+{"ts": 1797100052.8508086, "kind": "pi_start", "timeout_seconds": 1200, "max_log_bytes": 33554432, "append": false}
+{"ts": 1797100069.6476238, "kind": "pi", "reason": "exit", "exit_code": 0, "elapsed_ms": 16796, "output_bytes": 39634}

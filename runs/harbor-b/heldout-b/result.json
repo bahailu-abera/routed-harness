@@ -1,0 +1,43 @@
+{
+    "id": "66d4bae8-e702-4685-964d-3443e190f2d3",
+    "started_at": "2026-12-12T21:24:43.462943",
+    "updated_at": "2026-12-12T21:45:38.582295",
+    "finished_at": "2026-12-12T21:45:38.582295",
+    "n_total_trials": 5,
+    "stats": {
+        "n_completed_trials": 5,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__nvidia/nemotron-3.5-lightning:free__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 5,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "copier-org__copier-2646__y5oewi3",
+                            "olofk__fusesoc-776_interface__m33EWqN",
+                            "pyinfra-dev__pyinfra-1679_interf__GPmYETo",
+                            "sigma67__ytmusicapi-909_interfac__QpTRwAB",
+                            "nesquena__hermes-webui-330_inter__RJSQNWK"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 0,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 0,
+        "cost_usd": null
+    }
+}
