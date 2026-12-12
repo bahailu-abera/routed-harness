@@ -55,6 +55,7 @@ export function buildReceipt(
       sawUsage = true;
       if (u.cached_input != null) cached += u.cached_input;
       if (u.uncached_input != null) uncached += u.uncached_input;
+      if (u.cache_write != null) uncached += u.cache_write;
 
       const costKey = pricingRefFromActual(
         r.actual_provider,
@@ -65,12 +66,13 @@ export function buildReceipt(
         uncached_input: u.uncached_input,
         cached_input: u.cached_input,
         output: u.output,
+        cache_write: u.cache_write,
         reasoning: u.reasoning,
       });
       if (callCost != null && total != null) total += callCost;
       else if (callCost == null) total = null;
 
-      const uOnly = estimateCallUsd(costKey, { uncached_input: u.uncached_input });
+      const uOnly = estimateCallUsd(costKey, { uncached_input: u.uncached_input, cache_write: u.cache_write });
       const cOnly = estimateCallUsd(costKey, { cached_input: u.cached_input });
       const oOnly = estimateCallUsd(costKey, { output: u.output });
       if (uOnly != null && uncachedUsd != null) uncachedUsd += uOnly;
@@ -79,7 +81,7 @@ export function buildReceipt(
 
       const inputAll =
         u.uncached_input != null || u.cached_input != null
-          ? (u.uncached_input ?? 0) + (u.cached_input ?? 0)
+          ? (u.uncached_input ?? 0) + (u.cached_input ?? 0) + (u.cache_write ?? 0)
           : null;
       const aCost = estimateCallUsd(pinnedAModel, {
         uncached_input: inputAll,
@@ -88,15 +90,16 @@ export function buildReceipt(
       });
       if (aCost != null && pinnedAUsd != null) pinnedAUsd += aCost;
       else if (aCost == null) pinnedAUsd = null;
-    } else if (r.estimated_cost_usd != null && total != null) {
-      total += r.estimated_cost_usd;
+    } else {
+      total = null;
+      pinnedAUsd = null;
     }
   }
 
   let childCost: number | null = 0;
   for (const c of child_rollups) {
     if (c.estimated_cost_usd != null && childCost != null) childCost += c.estimated_cost_usd;
-    else if (c.estimated_cost_usd == null) childCost = childCost === 0 ? null : childCost;
+    else if (c.estimated_cost_usd == null) childCost = null;
     if (c.model) mix[`child:${c.model}`] = (mix[`child:${c.model}`] ?? 0) + 1;
     if (c.latency_ms != null) latencies.push(c.latency_ms);
   }

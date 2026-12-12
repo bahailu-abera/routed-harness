@@ -99,3 +99,28 @@ describe("decision log and receipt", () => {
     expect(receipt.decisions).toBe(1);
   });
 });
+
+describe("resumed receipt history", () => {
+  it("loads all decisions once and excludes other sessions", () => {
+    const dir = mkdtempSync(join(tmpdir(), "copperline-resume-"));
+    const path = join(dir, "local.jsonl");
+    const first = new DecisionLog(path);
+    const policy = loadPolicy(resolve(process.cwd(), "config"));
+    const make = (session_id: string, turn_index: number) => decide({
+      policy, engine: createEngine("rules"), signals: emptySignals({ turn_index }),
+      session_id, task_id: "local", previous_model: null, previous_tier: null,
+      routing_enabled: true, tracker: new CacheTracker(),
+    }).record;
+    const a = make("resume", 1);
+    first.append(a);
+    first.append(make("other", 1));
+    const resumed = new DecisionLog(path);
+    const b = make("resume", 2);
+    resumed.append(b);
+    resumed.append(a);
+    expect(resumed.readSession("resume").map(r => r.decision_id)).toEqual([a.decision_id, b.decision_id]);
+    const receipt = buildReceipt("local", resumed.readSession("resume"), "google/gemini-3.8-flash", 5000);
+    expect(receipt.decisions).toBe(2);
+    expect(receipt.total_estimated_usd).toBeNull();
+  });
+});

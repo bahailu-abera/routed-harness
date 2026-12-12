@@ -10,7 +10,7 @@ import type { Policy } from "./schema.js";
 
 /** Hard daily/billing quotas — do not soft-retry; escalate immediately when routing. */
 export function isHardQuotaExhausted(errorText: string): boolean {
-  return /daily|quota|credits?|billing|plan limit|exceeded your (free )?quota|usage limit|insufficient_quota/i.test(
+  return /daily|per.day|requestsperday|\brpd\b|insufficient[_ ]quota|credits? exhausted|out of credits|billing disabled|billing required|monthly|payment required/i.test(
     errorText,
   );
 }
@@ -26,39 +26,67 @@ export function isSoftRateLimit(
   );
 }
 
-/** Parse Retry-After (seconds or HTTP-date) from a provider error payload/string. */
+/** Read nested JSON error bodies (including Google's JSON-in-message format). */
+function errorObjects(value: unknown, depth = 0): Record<string, unknown>[] {
+  if (depth > 5 || value == null) return [];
+  if (typeof value === "string") {
+    try { return errorObjects(JSON.parse(value), depth + 1); }
+    catch { return []; }
+  }
+  if (Array.isArray(value)) return value.flatMap((v) => errorObjects(v, depth + 1));
+  if (typeof value !== "object") return [];
+  const obj = value as Record<string, unknown>;
+  return [obj, ...["error", "message", "details", "response", "body"].flatMap((key) =>
+    errorObjects(obj[key], depth + 1))];
+}
+
+export function providerHttpStatus(error: unknown, text: string): number | null {
+  for (const obj of errorObjects(error)) {
+    for (const key of ["status", "statusCode", "code"]) {
+      const n = Number(obj[key]);
+      if (Number.isInteger(n) && n >= 400 && n <= 599) return n;
+    }
+  }
+  const match = /(?:HTTP\s+|status(?:\s+code)?[\s:=]+|^)([45]\d{2})\b/i.exec(text);
+  return match ? Number(match[1]) : null;
+}
+
+/** HTTP Retry-After is seconds or an HTTP date; explicit *_ms fields are milliseconds. */
 export function parseRetryAfterMs(error: unknown, errorText: string): number | null {
-  if (error && typeof error === "object") {
-    const obj = error as Record<string, unknown>;
+  const delays: number[] = [];
+  for (const obj of errorObjects(error)) {
     const headers = obj.headers;
     if (headers && typeof headers === "object") {
       const h = headers as Record<string, unknown>;
-      const raw =
-        h["retry-after"] ?? h["Retry-After"] ?? h["RETRY-AFTER"];
+      const raw = Object.entries(h).find(([key]) => key.toLowerCase() === "retry-after")?.[1];
       const parsed = retryAfterValueToMs(raw);
-      if (parsed != null) return parsed;
+      if (parsed != null) delays.push(parsed);
     }
     for (const key of ["retry_after", "retryAfter", "retry_after_ms", "retryAfterMs"]) {
-      const parsed = retryAfterValueToMs(obj[key]);
-      if (parsed != null) {
-        return key.endsWith("Ms") || key.endsWith("_ms") ? Number(obj[key]) : parsed;
-      }
+      const raw = obj[key];
+      if (raw == null) continue;
+      const parsed = key.endsWith("Ms") || key.endsWith("_ms")
+        ? (Number.isFinite(Number(raw)) && Number(raw) >= 0 ? Number(raw) : null)
+        : retryAfterValueToMs(raw);
+      if (parsed != null) delays.push(parsed);
+    }
+    if (typeof obj.retryDelay === "string" && /^\d+(?:\.\d+)?s$/.test(obj.retryDelay)) {
+      delays.push(Number(obj.retryDelay.slice(0, -1)) * 1000);
     }
   }
-  const m = /retry-after["\s:=]+(\d+)/i.exec(errorText);
-  if (m?.[1]) return Number(m[1]) * 1000;
-  return null;
+  const match = /retry-after["\s:=]+(\d+(?:\.\d+)?)/i.exec(errorText);
+  if (match?.[1]) delays.push(Number(match[1]) * 1000);
+  return delays.length ? Math.max(...delays) : null;
 }
 
 function retryAfterValueToMs(raw: unknown): number | null {
   if (raw == null) return null;
   if (typeof raw === "number" && Number.isFinite(raw)) {
-    // Heuristic: values > 1000 are already ms; small values are seconds.
-    return raw > 1000 ? raw : raw * 1000;
+    return raw >= 0 ? raw * 1000 : null;
   }
   if (typeof raw === "string") {
     const asNum = Number(raw.trim());
-    if (Number.isFinite(asNum)) return asNum * 1000;
+    if (Number.isFinite(asNum)) return asNum >= 0 ? asNum * 1000 : null;
     const when = Date.parse(raw);
     if (!Number.isNaN(when)) return Math.max(0, when - Date.now());
   }
@@ -73,7 +101,7 @@ export function computeBackoffMs(args: {
 }): number {
   const fromHeader = parseRetryAfterMs(args.error, args.errorText);
   if (fromHeader != null && fromHeader > 0) {
-    return Math.min(fromHeader, providerBackoffMs(args.policy).max);
+    return fromHeader;
   }
   const { base, max } = providerBackoffMs(args.policy);
   const exp = Math.min(max, base * 2 ** Math.max(0, args.retryCount - 1));
@@ -101,47 +129,42 @@ export function applyProviderFailureToRecord(args: {
   error: unknown;
 }): void {
   const { policy, store, session_id, pending, httpStatus, stopReason, error } = args;
-  const status =
-    httpStatus ??
-    (typeof error === "object" &&
-    error &&
-    "status" in error &&
-    typeof (error as { status: unknown }).status === "number"
-      ? ((error as { status: number }).status as number)
-      : null);
-
-  const errText =
-    typeof error === "string"
-      ? error
-      : error && typeof error === "object"
-        ? JSON.stringify(error).slice(0, 500)
-        : "";
+  const errText = typeof error === "string" ? error : error ? JSON.stringify(error) : "";
+  const status = httpStatus != null && httpStatus >= 400
+    ? httpStatus : providerHttpStatus(error, errText) ?? httpStatus;
 
   const looksFailed =
     stopReason === "error" ||
     (status != null && status >= 400) ||
-    /413|429|too large|rate.?limit|tokens per minute|tpm|quota/i.test(errText);
+    /413|429|503|too large|rate.?limit|tokens per minute|tpm|quota/i.test(errText);
 
-  if (!looksFailed) return;
+  const model = pending.authorized.model as ModelRef;
+  if (!looksFailed) {
+    store.provider_retry_counts.delete(model);
+    store.provider_backoff_until_ms.delete(model);
+    return;
+  }
 
   pending.outcome = "provider_error";
+  if (pending.compatibility && status != null && status >= 400) pending.compatibility.response_status = status;
 
-  if (status != null) {
+  if (status != null && status >= 400) {
     pending.errors.push(`provider_http_${status}`);
   } else if (stopReason === "error") {
     pending.errors.push("provider_stop_reason_error");
   }
-  if (errText) {
-    pending.errors.push(`provider_error_detail:${errText.slice(0, 200)}`);
-  }
+  // Avoid recording raw error bodies: they can contain credentials or request data.
 
-  const model = pending.authorized.model as ModelRef;
-  const escalate =
-    status != null
+  const hardQuota = isHardQuotaExhausted(errText);
+  const capacity = status === 413 || /request too large|payload too large/i.test(errText);
+  const authFailed = status === 401 || status === 403;
+  const escalate = hardQuota || capacity || authFailed ||
+    (status != null && status >= 400
       ? shouldEscalateHttpStatus(policy, status)
-      : /413|429|too large|tpm|rate.?limit|quota/i.test(errText);
+      : /413|429|503|too large|tpm|rate.?limit|quota/i.test(errText));
 
   if (!escalate) {
+    pending.errors.push("provider_non_retryable");
     persistDurable(session_id, store);
     return;
   }
@@ -153,7 +176,6 @@ export function applyProviderFailureToRecord(args: {
     return;
   }
 
-  const hardQuota = isHardQuotaExhausted(errText);
   if (hardQuota) {
     store.provider_quota_exhausted.add(model);
     store.unavailable_models.add(model);
@@ -163,11 +185,11 @@ export function applyProviderFailureToRecord(args: {
     return;
   }
 
-  // 413 (payload/TPM too large): further retries with the same context rarely help.
-  if (status === 413) {
+  // Auth or oversized request: retries cannot repair credentials or the payload.
+  if (authFailed || capacity) {
     store.unavailable_models.add(model);
     store.provider_backoff_until_ms.delete(model);
-    pending.errors.push(`provider_capacity_blocked:${model}`);
+    pending.errors.push(`${authFailed ? "provider_auth_blocked" : "provider_capacity_blocked"}:${model}`);
     persistDurable(session_id, store);
     return;
   }
@@ -186,13 +208,20 @@ export function applyProviderFailureToRecord(args: {
     return;
   }
 
-  if (isSoftRateLimit(status, errText) || status === 429) {
+  {
     const delay = computeBackoffMs({
       policy,
       retryCount: next,
       error,
       errorText: errText,
     });
+    if (delay > providerBackoffMs(policy).max) {
+      store.unavailable_models.add(model);
+      store.provider_backoff_until_ms.delete(model);
+      pending.errors.push(`provider_retry_after_exceeds_budget:${model}`);
+      persistDurable(session_id, store);
+      return;
+    }
     const until = Date.now() + delay;
     store.provider_backoff_until_ms.set(model, until);
     pending.errors.push(`provider_backoff_ms:${delay}`);
@@ -202,9 +231,5 @@ export function applyProviderFailureToRecord(args: {
 }
 
 function persistDurable(session_id: string, store: SessionState): void {
-  try {
-    saveSessionSnapshot(session_id, store);
-  } catch {
-    // Persistence must not crash the agent loop; next resume may lose counters.
-  }
+  saveSessionSnapshot(session_id, store);
 }

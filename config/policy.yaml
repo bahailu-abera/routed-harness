@@ -76,7 +76,7 @@ provider_limits:
 # Provider HTTP failures: escalate after bounded retries when routing is on.
 # Soft 429s back off (Retry-After honored when present); hard quotas skip soft retries.
 provider_error_handling:
-  escalate_http_statuses: [413, 429]
+  escalate_http_statuses: [413, 429, 503]
   max_retries_per_model: 2
   base_backoff_ms: 1000
   max_backoff_ms: 30000

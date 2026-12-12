@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { DecisionRecord } from "../types.js";
 
@@ -18,6 +18,18 @@ export class DecisionLog {
       }
     }
     appendFileSync(this.path, `${JSON.stringify(safe)}\n`, "utf8");
+  }
+
+  /** Rebuild a session's decisions from durable JSONL, not the current process. */
+  readSession(sessionId: string): DecisionRecord[] {
+    if (!existsSync(this.path)) return [];
+    const records = new Map<string, DecisionRecord>();
+    for (const line of readFileSync(this.path, "utf8").split("\n")) {
+      if (!line.trim()) continue;
+      const record = JSON.parse(line) as DecisionRecord;
+      if (record.session_id === sessionId) records.set(record.decision_id, record);
+    }
+    return [...records.values()];
   }
 
   static defaultPath(taskId = "local"): string {

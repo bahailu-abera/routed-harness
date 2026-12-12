@@ -157,6 +157,7 @@ export default function copperlineRouter(pi: PiApi): void {
             if (rollup.estimated_cost_usd != null) {
               store.spend_usd += rollup.estimated_cost_usd;
             }
+            globalSessionStore.persist(psid);
           },
         }),
       )
@@ -439,6 +440,7 @@ export default function copperlineRouter(pi: PiApi): void {
           usage?: Record<string, unknown>;
           stopReason?: string;
           error?: unknown;
+          errorMessage?: string;
         };
       },
       ctx: RouteCtx,
@@ -477,7 +479,7 @@ export default function copperlineRouter(pi: PiApi): void {
 
       const compat = getLastCompatibilityStats();
       const httpStatus =
-        compat.response_status ?? store.last_provider_http_status ?? null;
+        store.last_provider_http_status ?? compat.response_status ?? null;
       pending.compatibility = {
         compatibility_repair_applied: compat.compatibility_repair_applied,
         physical_provider: pending.actual_provider ?? compat.physical_provider,
@@ -495,7 +497,7 @@ export default function copperlineRouter(pi: PiApi): void {
         pending,
         httpStatus,
         stopReason: msg.stopReason ?? null,
-        error: msg.error,
+        error: { message: msg.errorMessage, error: msg.error },
       });
 
       const prefix =
@@ -528,7 +530,8 @@ export default function copperlineRouter(pi: PiApi): void {
     "session_start",
     ((_e: unknown, ctx: RouteCtx) => {
       const sid = sessionIdFrom(ctx);
-      globalSessionStore.getOrCreate(sid, process.env.COPPERLINE_TASK_ID ?? sid);
+      const store = globalSessionStore.getOrCreate(sid, process.env.COPPERLINE_TASK_ID ?? sid);
+      store.records = log.readSession(sid);
       process.env.COPPERLINE_SESSION_ID = sid;
     }) as never,
   );
@@ -557,10 +560,11 @@ export default function copperlineRouter(pi: PiApi): void {
         store.last_provider_http_status = null;
         globalSessionStore.persist(sid);
       }
-      if (store.records.length === 0 && store.child_rollups.length === 0) return;
+      const history = log.readSession(sid);
+      if (history.length === 0 && store.child_rollups.length === 0) return;
       const receipt = buildReceipt(
         store.task_id,
-        store.records,
+        history,
         strong,
         Date.now() - store.started_at_ms,
         store.child_rollups,
@@ -584,6 +588,7 @@ export default function copperlineRouter(pi: PiApi): void {
 
       if (action === "off") {
         store.routing_enabled = false;
+        globalSessionStore.persist(sid);
         ctx.ui?.notify?.(
           `Routing OFF. Pinned to ${policy.pinned_when_disabled} (${policy.pinned_effort_when_disabled}).`,
           "info",
@@ -592,6 +597,7 @@ export default function copperlineRouter(pi: PiApi): void {
       }
       if (action === "on") {
         store.routing_enabled = true;
+        globalSessionStore.persist(sid);
         ctx.ui?.notify?.("Routing ON. Policy + engine will authorize each call.", "info");
         return;
       }

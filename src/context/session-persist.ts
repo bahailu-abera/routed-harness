@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { emptySignals } from "../engines/signals.js";
 import type { ModelRef, SessionSignals } from "../types.js";
-import type { SessionState } from "./session-state.js";
+import type { SessionState, ChildUsageRollup } from "./session-state.js";
 
 export interface PersistedSessionSnapshot {
   schema_version: "1.0.0";
@@ -17,6 +17,9 @@ export interface PersistedSessionSnapshot {
   provider_backoff_until_ms: Record<string, number>;
   provider_quota_exhausted: ModelRef[];
   signals: SessionSignals;
+  started_at_ms?: number;
+  edit_paths?: Record<string, number>;
+  child_rollups?: ChildUsageRollup[];
   updated_at: string;
 }
 
@@ -53,9 +56,14 @@ export function saveSessionSnapshot(session_id: string, state: SessionState): vo
     provider_backoff_until_ms: Object.fromEntries(state.provider_backoff_until_ms),
     provider_quota_exhausted: [...state.provider_quota_exhausted],
     signals: { ...state.signals },
+    started_at_ms: state.started_at_ms,
+    edit_paths: Object.fromEntries(state.edit_paths),
+    child_rollups: state.child_rollups,
     updated_at: new Date().toISOString(),
   };
-  writeFileSync(path, `${JSON.stringify(snap, null, 2)}\n`, "utf8");
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify(snap, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+  renameSync(tmp, path);
 }
 
 /** Apply a disk snapshot onto a fresh in-memory session (same session_id only). */
@@ -64,6 +72,9 @@ export function hydrateSessionState(
   snap: PersistedSessionSnapshot,
 ): void {
   if (snap.task_id) state.task_id = snap.task_id;
+  state.started_at_ms = snap.started_at_ms ?? state.started_at_ms;
+  state.edit_paths = new Map(Object.entries(snap.edit_paths ?? {}));
+  state.child_rollups = snap.child_rollups ?? [];
   state.previous_model = snap.previous_model;
   state.previous_tier = snap.previous_tier;
   state.routing_enabled = snap.routing_enabled;

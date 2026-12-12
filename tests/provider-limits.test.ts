@@ -412,3 +412,35 @@ describe("consecutive 429s across Harbor-style process resumes", () => {
     expect(store.hasLeak("iso-a", "iso-b")).toBe(false);
   });
 });
+
+ describe("provider error regression", () => {
+  it("recognizes nested Pi errorMessage daily quota without a retry", () => {
+    const policy = loadPolicy(configDir);
+    const store = new SessionStore().getOrCreate("daily-quota");
+    store.routing_enabled = true;
+    const pending = basePending(true);
+    applyProviderFailureToRecord({ policy, store, session_id: "daily-quota", pending,
+      httpStatus: null, stopReason: "error", error: { message: JSON.stringify({error: {
+        code: 429, message: "Generate content requests per day limit exceeded on Free Tier" }}) } });
+    expect(pending.errors).toContain("provider_http_429");
+    expect(store.provider_quota_exhausted.has(pending.authorized.model)).toBe(true);
+    expect(store.provider_retry_counts.size).toBe(0);
+  });
+  it("does not mistake per-minute quota for daily quota", () => {
+    expect(isHardQuotaExhausted("Quota exceeded for tokens per minute")).toBe(false);
+  });
+  it("interprets large retry-after numbers as seconds", () => {
+    expect(parseRetryAfterMs({headers: {"retry-after": 1200}}, "")).toBe(1200000);
+    expect(parseRetryAfterMs({retry_after_ms: 1200}, "")).toBe(1200);
+  });
+  it("does not retry earlier than the provider requested", () => {
+    const policy = loadPolicy(configDir);
+    const store = new SessionStore().getOrCreate("long-backoff");
+    store.routing_enabled = true;
+    const pending = basePending(true);
+    applyProviderFailureToRecord({policy, store, session_id: "long-backoff", pending,
+      httpStatus: 429, stopReason: "error", error: {headers: {"retry-after": 1200}}});
+    expect(store.unavailable_models.has(pending.authorized.model)).toBe(true);
+    expect(store.provider_backoff_until_ms.size).toBe(0);
+  });
+});
