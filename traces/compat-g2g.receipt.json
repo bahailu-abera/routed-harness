@@ -1,0 +1,21 @@
+{
+  "task_id": "compat-g2g",
+  "model_mix": {
+    "groq/openai/gpt-oss-20b": 2,
+    "google/gemini-3.8-flash": 1
+  },
+  "total_estimated_usd": 0.00151867,
+  "uncached_input_usd": 0.00133899,
+  "cached_input_usd": 0.00008704000000000001,
+  "output_usd": 0.00009264000000000001,
+  "cache_hit_rate": 0.2741633199464525,
+  "switches": 2,
+  "median_latency_ms": 687,
+  "wall_clock_ms": 115340,
+  "pinned_A_estimate_usd": 0.0030600000000000002,
+  "pinned_A_label": "estimate_not_observed",
+  "decisions": 3,
+  "child_cost_usd": 0,
+  "child_tasks": 0,
+  "budget_spend_usd": 0.00151867
+}

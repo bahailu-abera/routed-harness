@@ -1,0 +1,18 @@
+{
+  "task_id": "switch-exp2",
+  "model_mix": {
+    "openai/gpt-oss-20b": 1,
+    "gemini-3.8-flash": 1
+  },
+  "total_estimated_usd": 0.00021188,
+  "uncached_input_usd": 0.00019856000000000002,
+  "cached_input_usd": 0,
+  "output_usd": 0.00001332,
+  "cache_hit_rate": 0,
+  "switches": 1,
+  "median_latency_ms": null,
+  "wall_clock_ms": 1762,
+  "pinned_A_estimate_usd": 0.00101475,
+  "pinned_A_label": "estimate_not_observed",
+  "decisions": 2
+}

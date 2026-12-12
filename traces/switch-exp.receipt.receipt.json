@@ -1,0 +1,17 @@
+{
+  "task_id": "switch-exp",
+  "model_mix": {
+    "openai/gpt-oss-20b": 2
+  },
+  "total_estimated_usd": 0.00043344,
+  "uncached_input_usd": 0.00041003999999999997,
+  "cached_input_usd": 0,
+  "output_usd": 0.0000234,
+  "cache_hit_rate": 0,
+  "switches": 0,
+  "median_latency_ms": null,
+  "wall_clock_ms": 1243,
+  "pinned_A_estimate_usd": 0.00205275,
+  "pinned_A_label": "estimate_not_observed",
+  "decisions": 2
+}

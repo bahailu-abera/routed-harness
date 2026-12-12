@@ -1,0 +1,17 @@
+{
+  "task_id": "load-check",
+  "model_mix": {
+    "openai/gpt-oss-20b": 1
+  },
+  "total_estimated_usd": 0.00020211,
+  "uncached_input_usd": 0.00019635,
+  "cached_input_usd": 0,
+  "output_usd": 0.00000576,
+  "cache_hit_rate": 0,
+  "switches": 0,
+  "median_latency_ms": null,
+  "wall_clock_ms": 584,
+  "pinned_A_estimate_usd": 0.00092625,
+  "pinned_A_label": "estimate_not_observed",
+  "decisions": 1
+}

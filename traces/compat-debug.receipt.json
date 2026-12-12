@@ -1,0 +1,21 @@
+{
+  "task_id": "compat-debug",
+  "model_mix": {
+    "groq/openai/gpt-oss-20b": 1,
+    "google/gemini-3.8-flash": 1
+  },
+  "total_estimated_usd": 0.00021314,
+  "uncached_input_usd": 0.00020162,
+  "cached_input_usd": 0,
+  "output_usd": 0.00001152,
+  "cache_hit_rate": 0,
+  "switches": 1,
+  "median_latency_ms": 835,
+  "wall_clock_ms": 1697,
+  "pinned_A_estimate_usd": 0.0010095,
+  "pinned_A_label": "estimate_not_observed",
+  "decisions": 2,
+  "child_cost_usd": 0,
+  "child_tasks": 0,
+  "budget_spend_usd": 0.00021314
+}
