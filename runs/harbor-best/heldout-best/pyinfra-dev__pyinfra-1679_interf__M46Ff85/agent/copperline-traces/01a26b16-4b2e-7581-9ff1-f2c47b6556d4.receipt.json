@@ -1,0 +1,21 @@
+{
+  "task_id": "01a26b16-4b2e-7581-9ff1-f2c47b6556d4",
+  "model_mix": {
+    "openrouter/nvidia/nemotron-3.5-lightning:free": 1,
+    "google/gemini-3.5-flash-lite": 21
+  },
+  "total_estimated_usd": 0.02284161,
+  "uncached_input_usd": 0.018928800000000003,
+  "cached_input_usd": 0.00242031,
+  "output_usd": 0.0014925000000000003,
+  "cache_hit_rate": 0.5611415217043534,
+  "switches": 1,
+  "median_latency_ms": 1636,
+  "wall_clock_ms": 50898,
+  "pinned_A_estimate_usd": 0.04462440000000001,
+  "pinned_A_label": "estimate_not_observed",
+  "decisions": 22,
+  "child_cost_usd": 0,
+  "child_tasks": 0,
+  "budget_spend_usd": 0.02284161
+}

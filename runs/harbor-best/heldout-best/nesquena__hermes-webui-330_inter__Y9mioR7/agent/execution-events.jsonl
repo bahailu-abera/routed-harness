@@ -1,0 +1,47 @@
+{"ts": 1797094461.1451414, "kind": "pi_start", "timeout_seconds": 1200, "max_log_bytes": 33554432, "append": false}
+{"ts": 1797094469.5856848, "kind": "bash_start", "pid": 2067, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094469.664548, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 79, "output_bytes": 2322}
+{"ts": 1797094471.0620394, "kind": "bash_start", "pid": 2070, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094483.366577, "kind": "bash", "reason": "exit", "exit_code": 1, "elapsed_ms": 12304, "output_bytes": 7238}
+{"ts": 1797094487.3918595, "kind": "bash_start", "pid": 3507, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094488.6908276, "kind": "bash", "reason": "exit", "exit_code": 1, "elapsed_ms": 1299, "output_bytes": 875}
+{"ts": 1797094492.4586506, "kind": "bash_start", "pid": 3516, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094492.4676738, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 9, "output_bytes": 1274}
+{"ts": 1797094496.5992856, "kind": "bash_start", "pid": 3524, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094497.8286443, "kind": "bash", "reason": "exit", "exit_code": 1, "elapsed_ms": 1229, "output_bytes": 1169}
+{"ts": 1797094503.573438, "kind": "bash_start", "pid": 3533, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094503.5774732, "kind": "bash", "reason": "exit", "exit_code": 2, "elapsed_ms": 4, "output_bytes": 69}
+{"ts": 1797094505.6684585, "kind": "bash_start", "pid": 3535, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094505.697921, "kind": "bash", "reason": "exit", "exit_code": 1, "elapsed_ms": 29, "output_bytes": 118}
+{"ts": 1797094507.6106815, "kind": "bash_start", "pid": 3537, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094507.6691384, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 58, "output_bytes": 22}
+{"ts": 1797094511.5627089, "kind": "bash_start", "pid": 3540, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094544.3746262, "kind": "bash_start", "pid": 3544, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094544.3978891, "kind": "bash", "reason": "exit", "exit_code": 1, "elapsed_ms": 23, "output_bytes": 118}
+{"ts": 1797094546.6253192, "kind": "bash_start", "pid": 3546, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094546.6631527, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 38, "output_bytes": 23}
+{"ts": 1797094548.5758436, "kind": "bash_start", "pid": 3548, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094548.63309, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 57, "output_bytes": 0}
+{"ts": 1797094550.501268, "kind": "bash_start", "pid": 3550, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094553.8766382, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 3375, "output_bytes": 856}
+{"ts": 1797094555.6834843, "kind": "bash_start", "pid": 3555, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094567.1175325, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 11434, "output_bytes": 4442}
+{"ts": 1797094569.7602713, "kind": "bash_start", "pid": 4998, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094569.769937, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 9, "output_bytes": 50192}
+{"ts": 1797094574.9957416, "kind": "bash_start", "pid": 5006, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094575.0031772, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 7, "output_bytes": 3871}
+{"ts": 1797094581.4525504, "kind": "bash_start", "pid": 5014, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094581.4603965, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 8, "output_bytes": 4007}
+{"ts": 1797094583.6175952, "kind": "pi", "reason": "exit", "exit_code": 0, "elapsed_ms": 122472, "output_bytes": 1607653}
+{"ts": 1797094585.2619936, "kind": "pi_start", "timeout_seconds": 1200, "max_log_bytes": 33554432, "append": true}
+{"ts": 1797094596.5622666, "kind": "bash_start", "pid": 5465, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094596.5696166, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 7, "output_bytes": 1208}
+{"ts": 1797094598.7468076, "kind": "bash_start", "pid": 5473, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094598.7545483, "kind": "bash", "reason": "exit", "exit_code": 1, "elapsed_ms": 8, "output_bytes": 0}
+{"ts": 1797094601.3110914, "kind": "bash_start", "pid": 5481, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797094601.3386781, "kind": "bash", "reason": "exit", "exit_code": 1, "elapsed_ms": 27, "output_bytes": 124}
+{"ts": 1797094602.5168722, "kind": "pi", "reason": "exit", "exit_code": 0, "elapsed_ms": 17254, "output_bytes": 239416}
+{"ts": 1797094604.6667879, "kind": "pi_start", "timeout_seconds": 1200, "max_log_bytes": 33554432, "append": true}
+{"ts": 1797094607.846074, "kind": "pi", "reason": "exit", "exit_code": 0, "elapsed_ms": 3178, "output_bytes": 11319}
+{"ts": 1797094611.0085309, "kind": "pi_start", "timeout_seconds": 1200, "max_log_bytes": 33554432, "append": true}
+{"ts": 1797094614.6880348, "kind": "pi", "reason": "exit", "exit_code": 0, "elapsed_ms": 3679, "output_bytes": 11311}

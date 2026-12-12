@@ -1,0 +1,10 @@
+{
+  "extension": "/opt/copperline/src/extension/index.ts",
+  "compatibility": "/opt/copperline/src/compatibility/gemini.ts",
+  "config": "/opt/copperline/config",
+  "engine": "rules",
+  "routing": "on",
+  "pi_package": "@earendil-works/pi-coding-agent",
+  "pi_version": "1.8.0",
+  "runtime_bundle": null
+}

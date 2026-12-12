@@ -1,0 +1,20 @@
+{"ts": 1797092952.4657042, "kind": "pi_start", "timeout_seconds": 1200, "max_log_bytes": 33554432, "append": false}
+{"ts": 1797092960.6163392, "kind": "bash_start", "pid": 2070, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797092960.6839564, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 67, "output_bytes": 67}
+{"ts": 1797092961.9270053, "kind": "bash_start", "pid": 2075, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797092961.9347177, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 8, "output_bytes": 384}
+{"ts": 1797092967.969053, "kind": "bash_start", "pid": 2083, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797092967.9860296, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 17, "output_bytes": 946}
+{"ts": 1797092984.6621048, "kind": "bash_start", "pid": 2091, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797092984.669711, "kind": "bash", "reason": "exit", "exit_code": 1, "elapsed_ms": 7, "output_bytes": 0}
+{"ts": 1797092986.5199556, "kind": "bash_start", "pid": 2099, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797092986.529005, "kind": "bash", "reason": "exit", "exit_code": 1, "elapsed_ms": 9, "output_bytes": 0}
+{"ts": 1797092987.8445628, "kind": "pi", "reason": "exit", "exit_code": 0, "elapsed_ms": 35378, "output_bytes": 392716}
+{"ts": 1797092989.9687452, "kind": "pi_start", "timeout_seconds": 1200, "max_log_bytes": 33554432, "append": true}
+{"ts": 1797092993.2911031, "kind": "bash_start", "pid": 2550, "timeout_seconds": 60, "max_output_bytes": 262144}
+{"ts": 1797092994.3960605, "kind": "bash", "reason": "exit", "exit_code": 0, "elapsed_ms": 1105, "output_bytes": 423}
+{"ts": 1797092995.3931222, "kind": "pi", "reason": "exit", "exit_code": 0, "elapsed_ms": 5424, "output_bytes": 23100}
+{"ts": 1797092997.510056, "kind": "pi_start", "timeout_seconds": 1200, "max_log_bytes": 33554432, "append": true}
+{"ts": 1797093000.514956, "kind": "pi", "reason": "exit", "exit_code": 0, "elapsed_ms": 3004, "output_bytes": 11179}
+{"ts": 1797093003.5980134, "kind": "pi_start", "timeout_seconds": 1200, "max_log_bytes": 33554432, "append": true}
+{"ts": 1797093006.2359414, "kind": "pi", "reason": "exit", "exit_code": 0, "elapsed_ms": 2637, "output_bytes": 11179}
