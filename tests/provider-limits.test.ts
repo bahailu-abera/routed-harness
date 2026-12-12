@@ -17,7 +17,7 @@ import { decide } from "../src/router/decide.js";
 import type { CostEstimate, DecisionRecord, EngineRecommendation } from "../src/types.js";
 import { SessionStore } from "../src/context/session-state.js";
 
-const configDir = resolve(process.cwd(), "config");
+const configDir = resolve(process.cwd(), "tests/fixtures/legacy-config");
 const originalTracesDir = process.env.COPPERLINE_TRACES_DIR;
 let tracesDir: string | null = null;
 

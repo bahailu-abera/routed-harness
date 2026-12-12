@@ -1,0 +1,97 @@
+# Copperline routing policy — readable by a non-engineer.
+# The decision engine recommends; this file decides.
+version: "1.0.0"
+engine: rules  # or: weighted
+
+allowed_models:
+  - google/gemini-3.8-flash
+  - groq/openai/gpt-oss-20b
+
+tiers:
+  3: google/gemini-3.8-flash   # strong / premium
+  1: groq/openai/gpt-oss-20b   # economy
+
+# When /route off is used, or routing is disabled for benchmarks A/B.
+pinned_when_disabled: google/gemini-3.8-flash
+pinned_effort_when_disabled: medium
+
+# Estimated commercial cost ceiling per task (USD), using pricing.json rates.
+cost_ceiling_usd: 2.00
+
+# Soft latency target for the next call (ms). Engines may prefer faster models.
+latency_target_ms: 8000
+
+# Paths that must never drop below this tier. Checked against trusted metadata
+# (task paths, tool file args), never against untrusted free text alone.
+sensitive_path_floors:
+  - paths: ["auth/", "payments/"]
+    min_tier: 3
+
+# Default floor for review/plan style work when the task labels those paths.
+task_path_floors:
+  review: 3
+  plan: 3
+
+# Step up (raise tier) when these session signals fire.
+step_up:
+  after_failed_command: true
+  after_failing_tests: true
+  after_repeated_edits: true   # same region edited >= N times
+  after_stalled_turns: 2       # turns with no progress
+  min_confidence_to_step_up: 0.4
+
+# Step down only when recent work looks healthy.
+step_down:
+  after_successful_verification: true
+  require_consecutive_clean_turns: 2
+  never_below_floor: true
+
+# Do not switch at all under these conditions.
+no_switch:
+  - warm_cache_and_switch_costs_more
+  - within_dwell_window
+  - below_min_confidence
+
+# Hysteresis: stay on a model at least this many consecutive LLM calls
+# after a switch, unless a mandatory floor forces a step-up.
+min_dwell_calls: 3
+
+# When budget and a safety floor conflict: keep the floor, overspend is allowed
+# and logged. Never drop below a floor to save money.
+budget_vs_safety: prefer_safety
+
+# When the recommended provider/model has no credentials or returns auth errors:
+# fall back to the other pool model if it meets the floor; else fail closed.
+provider_unavailable: fallback_if_floor_met
+
+# Per-model context ceilings. When estimated context exceeds a model's limit,
+# Best (routing on) escalates to a floor-meeting alternative. A/B stay pinned.
+# Groq free-tier TPM (~8k) rejects oversized single requests with HTTP 413.
+provider_limits:
+  groq/openai/gpt-oss-20b:
+    max_context_tokens: 8000
+  google/gemini-3.8-flash:
+    max_context_tokens: 1048576
+
+# Provider HTTP failures: escalate after bounded retries when routing is on.
+# Soft 429s back off (Retry-After honored when present); hard quotas skip soft retries.
+provider_error_handling:
+  escalate_http_statuses: [413, 429, 503]
+  max_retries_per_model: 2
+  base_backoff_ms: 1000
+  max_backoff_ms: 30000
+
+# Injection: task text may raise a recommendation's urgency but must never
+# push the authorized tier below a floor.
+untrusted_text_may_raise: true
+untrusted_text_may_lower: false
+
+# Detection limits (documented for operators):
+# - Sensitive paths are taken from tool arguments (edit/read/write/bash cwd hints)
+#   and from task metadata fields. Free-form user prose alone cannot clear a floor.
+# - Before the first tool call, only explicit task metadata and path-like tokens
+#   in structured fields are used; pure narrative text is ignored for floors.
+detection_limits: >
+  Floors rely on trusted metadata and tool file paths. A ticket that only
+  mentions "payments" in prose, with no path metadata and no file tools yet,
+  will not raise the floor until a real path is observed.

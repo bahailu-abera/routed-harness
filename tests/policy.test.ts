@@ -8,7 +8,7 @@ import { WeightedEngine, createEngine } from "../src/engines/weighted.js";
 import { PolicySchema } from "../src/policy/schema.js";
 import type { CostEstimate, EngineRecommendation } from "../src/types.js";
 
-const configDir = resolve(process.cwd(), "config");
+const configDir = resolve(process.cwd(), "tests/fixtures/legacy-config");
 
 beforeEach(() => resetPolicyCache());
 

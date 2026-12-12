@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "virtual_model": {
     "provider": "copperline",
     "id": "auto",
@@ -7,25 +7,28 @@
   },
   "pool": {
     "strong": {
-      "ref": "google/gemini-3.8-flash",
+      "ref": "google/gemini-3.5-flash-lite",
       "provider": "google",
-      "model_id": "gemini-3.8-flash",
+      "model_id": "gemini-3.5-flash-lite",
       "tier": 3,
       "default_effort": "medium",
       "role": "A"
     },
     "economy": {
-      "ref": "groq/openai/gpt-oss-20b",
-      "provider": "groq",
-      "model_id": "openai/gpt-oss-20b",
+      "ref": "openrouter/nvidia/nemotron-3.5-lightning:free",
+      "provider": "openrouter",
+      "model_id": "nvidia/nemotron-3.5-lightning:free",
       "tier": 1,
       "default_effort": "low",
       "role": "B"
     }
   },
-  "backup": {
-    "note": "OpenRouter is an explicit development backup only. Do not use in A/B/Best benchmarks unless both primary models are unavailable and the run is labelled.",
-    "ref": "openrouter/google/gemini-2.5-flash"
-  },
-  "effort_levels": ["off", "minimal", "low", "medium", "high", "xhigh"]
+  "effort_levels": [
+    "off",
+    "minimal",
+    "low",
+    "medium",
+    "high",
+    "xhigh"
+  ]
 }

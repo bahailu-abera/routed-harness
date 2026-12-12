@@ -5,7 +5,7 @@ n_concurrent_trials: 1
 n_attempts: 1
 agents:
   - import_path: evaluation.harbor_pi_agent:CopperlinePi
-    model_name: groq/openai/gpt-oss-20b
+    model_name: openrouter/nvidia/nemotron-3.5-lightning:free
     kwargs:
       version: "1.8.0"
       load_extension: false

@@ -19,6 +19,7 @@ export function pricingRefFromActual(
   ].filter(Boolean) as string[];
 
   const table = loadPricing();
+  if (provider === "openrouter" && fallback.endsWith(":free") && fallback === `${provider}/${modelId}:free` && fallback in table.models) return fallback;
   for (const c of candidates) {
     if (c in table.models) return c as ModelRef;
   }

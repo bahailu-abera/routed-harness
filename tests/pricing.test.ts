@@ -5,7 +5,7 @@ import { normalizeUsage, cachedFieldIsHonored } from "../src/economics/usage.js"
 import { CacheTracker } from "../src/economics/cache.js";
 import { estimateStayVsSwitch } from "../src/economics/estimate.js";
 
-const configDir = resolve(process.cwd(), "config");
+const configDir = resolve(process.cwd(), "tests/fixtures/legacy-config");
 
 beforeEach(() => resetPricingCache());
 

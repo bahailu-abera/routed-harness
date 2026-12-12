@@ -20,3 +20,7 @@
 - Policy enforcement has known edge cases involving final eligibility, effort and fail-closed handling; sensitive path recognition and progress signals are heuristic. The budget and latency targets are not hard guarantees. Child override authorization requires further review.
 - Operational guards are resource controls, not a complete filesystem sandbox; cleanup cannot be guaranteed after a host crash or SIGKILL. Only Best's full Harbor trial has been verified with the updated guards. A/B use the same guard path but full runs remain pending.
 - Original interim probability predictions and play records are missing from the provided files; recover them from the actual interim submission if available, rather than writing new predictions as if they were original.
+
+## Active evaluation pool (policy 1.1.0)
+
+A is `google/gemini-3.5-flash-lite`; B is `openrouter/nvidia/nemotron-3.5-lightning:free`. Historical Groq/Gemini 3.8 experiments retain their original labels and prices. Free-tier cache retention and cache-write charges are unverified for the new endpoints; estimates conservatively assume cold input. Google dashboard limits: 15 RPM, 250K TPM, 500 RPD; OpenRouter free requests share the account quota. No paid endpoint is selected.

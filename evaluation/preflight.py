@@ -80,7 +80,7 @@ def main() -> int:
 
     # Credentials present (do not print values)
     env_file = ROOT / ".env"
-    keys_needed = ["GEMINI_API_KEY", "GROQ_API_KEY"]
+    keys_needed = ["GEMINI_API_KEY", "OPENROUTER_API_KEY"]
     present = {}
     if env_file.exists():
         for line in env_file.read_text().splitlines():

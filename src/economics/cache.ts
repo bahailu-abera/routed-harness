@@ -25,7 +25,7 @@ export class CacheTracker {
     const [minH, maxH] = pricing.cache.lifetime_hours_range;
     // Use the short end of the documented range for "still warm" estimates.
     const lifetimeMs = Math.min(minH, maxH) * 3_600_000;
-    if (lifetimeMs > 0 && now - e.last_compatible_at_ms > lifetimeMs) {
+    if (maxH === 0 || (lifetimeMs > 0 && now - e.last_compatible_at_ms > lifetimeMs)) {
       e.warm = false;
     }
     return { ...e };

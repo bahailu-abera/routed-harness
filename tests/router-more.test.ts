@@ -12,7 +12,7 @@ import { decide } from "../src/router/decide.js";
 import type { CostEstimate, EngineRecommendation } from "../src/types.js";
 import { formatSpec } from "../src/extension/subagent.js";
 
-const configDir = resolve(process.cwd(), "config");
+const configDir = resolve(process.cwd(), "tests/fixtures/legacy-config");
 
 beforeEach(() => {
   resetPolicyCache();

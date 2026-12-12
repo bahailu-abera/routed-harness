@@ -25,7 +25,7 @@ import { estimateStayVsSwitch } from "../src/economics/estimate.js";
 import { resetPricingCache, loadPricing } from "../src/economics/pricing.js";
 import { isForceSequenceAllowed } from "../src/extension/force-sequence.js";
 
-const configDir = resolve(process.cwd(), "config");
+const configDir = resolve(process.cwd(), "tests/fixtures/legacy-config");
 
 beforeEach(() => {
   resetPolicyCache();

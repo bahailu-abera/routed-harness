@@ -57,3 +57,7 @@ Runner: `evaluation/run_harbor.py` + `evaluation/jobs/{A,B,Best}.yaml`.
 ## Execution and recovery
 
 Harbor validates `/testbed` (or a discovered repository), then configures the bounded shell and Pi supervisor (`evaluation/execution_guard.py`). The host checks disk space and performs scoped cleanup (`evaluation/execution_host.py`). Timeout and output limits apply equally to A/B/Best. Child processes are bounded by `src/extension/bounded-child.ts`. Retry counters, provider availability, cooldowns and turn index survive resumes in session-specific state files. The execution status records the latest attempt, not the full task history. Remaining gaps: non-atomic persistence, incomplete receipts across resumes and imperfect quota classification (see KNOWN_GAPS.md). No policy or routing changes should be made during the original held-out evaluation.
+
+## Active evaluation pool (policy 1.1.0)
+
+A is `google/gemini-3.5-flash-lite`; B is `openrouter/nvidia/nemotron-3.5-lightning:free`. Historical Groq/Gemini 3.8 experiments retain their original labels and prices. Free-tier cache retention and cache-write charges are unverified for the new endpoints; estimates conservatively assume cold input. Google dashboard limits: 15 RPM, 250K TPM, 500 RPD; OpenRouter free requests share the account quota. No paid endpoint is selected.

@@ -6,7 +6,7 @@ n_attempts: 1
 # Held-out: max_retries forced to 0 by evaluation/run_harbor.py (see INFRA_RETRIES.md).
 agents:
   - import_path: evaluation.harbor_pi_agent:CopperlinePi
-    model_name: google/gemini-3.8-flash
+    model_name: google/gemini-3.5-flash-lite
     kwargs:
       version: "1.8.0"
       load_extension: false

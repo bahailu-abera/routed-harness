@@ -24,7 +24,7 @@ describe("session isolation (pooled-policy-leak regression)", () => {
 
   it("routing decisions do not share dwell state across sessions", () => {
     resetPolicyCache();
-    const policy = loadPolicy(resolve(process.cwd(), "config"));
+    const policy = loadPolicy(resolve(process.cwd(), "tests/fixtures/legacy-config"));
     const engine = createEngine("rules");
     const tracker = new CacheTracker();
 
@@ -62,7 +62,7 @@ describe("session isolation (pooled-policy-leak regression)", () => {
 describe("decision log and receipt", () => {
   it("writes JSONL and builds a receipt with pinned-A estimate label", () => {
     resetPolicyCache();
-    const policy = loadPolicy(resolve(process.cwd(), "config"));
+    const policy = loadPolicy(resolve(process.cwd(), "tests/fixtures/legacy-config"));
     const engine = createEngine("rules");
     const tracker = new CacheTracker();
     const { record, authorized } = decide({
@@ -105,7 +105,7 @@ describe("resumed receipt history", () => {
     const dir = mkdtempSync(join(tmpdir(), "copperline-resume-"));
     const path = join(dir, "local.jsonl");
     const first = new DecisionLog(path);
-    const policy = loadPolicy(resolve(process.cwd(), "config"));
+    const policy = loadPolicy(resolve(process.cwd(), "tests/fixtures/legacy-config"));
     const make = (session_id: string, turn_index: number) => decide({
       policy, engine: createEngine("rules"), signals: emptySignals({ turn_index }),
       session_id, task_id: "local", previous_model: null, previous_tier: null,

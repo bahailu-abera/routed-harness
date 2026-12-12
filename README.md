@@ -121,3 +121,7 @@ and evaluation reporting.
 Pi is installed as a dependency rather than vendored
 into this repository. AI coding assistants were used
 during implementation and debugging.
+
+## Active evaluation pool (policy 1.1.0)
+
+A is `google/gemini-3.5-flash-lite`; B is `openrouter/nvidia/nemotron-3.5-lightning:free`. Historical Groq/Gemini 3.8 experiments retain their original labels and prices. Free-tier cache retention and cache-write charges are unverified for the new endpoints; estimates conservatively assume cold input. Google dashboard limits: 15 RPM, 250K TPM, 500 RPD; OpenRouter free requests share the account quota. No paid endpoint is selected.

@@ -251,7 +251,7 @@ class CopperlinePi(Pi):
             "GOOGLE_GENERATIVE_AI_API_KEY",
             "GROQ_API_KEY",
         ]
-        if self._load_extension:
+        if self._load_extension or (self.model_name or "").startswith("openrouter/"):
             keys.append("OPENROUTER_API_KEY")
         env: dict[str, str] = {}
         for key in keys:
@@ -523,7 +523,7 @@ def _provider_error_resume_probe_command() -> str:
         "  for slot in (mj.get('pool') or {}).values():\n"
         "    ref=slot.get('ref') if isinstance(slot,dict) else None\n"
         "    if ref: pool.append(ref)\n"
-        "if not pool: pool=['groq/openai/gpt-oss-20b','google/gemini-3.8-flash']\n"
+        "if not pool: print('copperline-resume:no'); print('copperline-backoff-ms:0'); raise SystemExit(0)\n"
         "all_blocked=bool(pool) and all(m in unavailable for m in pool)\n"
         "fail_closed=('no_authorized_model' in joined) or ('fail_closed' in joined) or all_blocked\n"
         "print('copperline-resume:yes' if ok and not fail_closed else 'copperline-resume:no')\n"

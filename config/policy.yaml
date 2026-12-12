@@ -1,18 +1,18 @@
 # Copperline routing policy — readable by a non-engineer.
 # The decision engine recommends; this file decides.
-version: "1.0.0"
+version: "1.1.0"
 engine: rules  # or: weighted
 
 allowed_models:
-  - google/gemini-3.8-flash
-  - groq/openai/gpt-oss-20b
+  - google/gemini-3.5-flash-lite
+  - openrouter/nvidia/nemotron-3.5-lightning:free
 
 tiers:
-  3: google/gemini-3.8-flash   # strong / premium
-  1: groq/openai/gpt-oss-20b   # economy
+  3: google/gemini-3.5-flash-lite   # strong / premium
+  1: openrouter/nvidia/nemotron-3.5-lightning:free   # economy
 
 # When /route off is used, or routing is disabled for benchmarks A/B.
-pinned_when_disabled: google/gemini-3.8-flash
+pinned_when_disabled: google/gemini-3.5-flash-lite
 pinned_effort_when_disabled: medium
 
 # Estimated commercial cost ceiling per task (USD), using pricing.json rates.
@@ -66,11 +66,11 @@ provider_unavailable: fallback_if_floor_met
 
 # Per-model context ceilings. When estimated context exceeds a model's limit,
 # Best (routing on) escalates to a floor-meeting alternative. A/B stay pinned.
-# Groq free-tier TPM (~8k) rejects oversized single requests with HTTP 413.
+# Context ceilings are catalogue limits; RPM/TPM/RPD are separate constraints.
 provider_limits:
-  groq/openai/gpt-oss-20b:
-    max_context_tokens: 8000
-  google/gemini-3.8-flash:
+  openrouter/nvidia/nemotron-3.5-lightning:free:
+    max_context_tokens: 1048576
+  google/gemini-3.5-flash-lite:
     max_context_tokens: 1048576
 
 # Provider HTTP failures: escalate after bounded retries when routing is on.
