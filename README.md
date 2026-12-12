@@ -85,3 +85,39 @@ Observed locally: 17 Python and 78 TypeScript tests passed; the offline Pi 1.8.0
 Actual spend is intended to remain $0 using free routes; commercial reference spend is an estimate, not realized savings. Check provider dashboards and verify the active free routes before evaluation. Do not include API keys, Pi source, dependency trees or uncurated raw logs in Git. Install Harbor 0.20.0 separately (for example `uv tool install 'harbor==0.20.0'`). Credit: Pi/Earendil, Harbor, SWE-rebench, provider APIs, and AI assistance for implementation and review.
 
 The current reporting script is provisional: deduplicate traces and verify trial-level usage, durations and failure classifications before publishing held-out metrics. Do not count tuning results as held-out evidence.
+
+## Quick start
+
+Install the pinned Pi runtime and plugin dependencies:
+
+    docker compose build pi
+
+Launch Pi with the Copperline routing extension:
+
+    docker compose run --rm pi -e /workspace/src/extension/index.ts --model copperline/auto
+
+Run a pinned baseline through Harbor on the official task list:
+
+    PYTHONPATH=. python3 evaluation/run_harbor.py --config A --tasks HELDOUT.md -n 1
+
+The Best configuration requires the routing engine to be
+selected and frozen before held-out evaluation.
+
+## Credits and ownership
+
+- Pi (@earendil-works/pi-coding-agent 1.8.0):
+  underlying coding-agent runtime and extension interface.
+- Harbor 0.20.0: benchmark execution framework.
+- SWE-rebench: evaluation dataset and task verification.
+- Pi extension examples and pi-jev-router:
+  architectural references for model routing and extensions.
+
+Copperline-specific implementation includes the decision
+engines, policy enforcement, switch-cost estimation,
+usage normalization, session state, routing observability,
+provider compatibility handling, execution safeguards,
+and evaluation reporting.
+
+Pi is installed as a dependency rather than vendored
+into this repository. AI coding assistants were used
+during implementation and debugging.
