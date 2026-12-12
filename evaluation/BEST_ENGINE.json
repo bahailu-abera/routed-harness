@@ -1,0 +1,9 @@
+{
+  "engine": "rules",
+  "frozen_at": "2026-12-12T15:16:54.729302Z",
+  "notes": "Selected for deterministic and interpretable routing. Both engines passed regression tests. Comparative tuning was limited by provider quotas; superiority is not established.",
+  "pi_package": "@earendil-works/pi-coding-agent@1.8.0",
+  "harbor_version": "0.20.0",
+  "dataset": "swe-rebench/swe-rebench-leaderboard",
+  "dataset_ref": "sha256:ebe7444e313a0d8db94fa541139826eaebe2b0abcd4900c6f73e750494910dca"
+}
