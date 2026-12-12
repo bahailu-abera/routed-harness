@@ -1,0 +1,20 @@
+{
+  "task_id": "01a26a12-b53f-7712-8419-0c5212e26fff",
+  "model_mix": {
+    "google/gemini-3.8-flash": 1
+  },
+  "total_estimated_usd": 0,
+  "uncached_input_usd": 0,
+  "cached_input_usd": 0,
+  "output_usd": 0,
+  "cache_hit_rate": null,
+  "switches": 0,
+  "median_latency_ms": 1702,
+  "wall_clock_ms": 1723,
+  "pinned_A_estimate_usd": 0,
+  "pinned_A_label": "estimate_not_observed",
+  "decisions": 1,
+  "child_cost_usd": 0,
+  "child_tasks": 0,
+  "budget_spend_usd": 0
+}
