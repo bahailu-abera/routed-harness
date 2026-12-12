@@ -1,0 +1,26 @@
+{
+  "dataset": "swe-rebench/swe-rebench-leaderboard",
+  "registry_kind": "harbor_package",
+  "resolved_at": "2026-12-11",
+  "harbor_version": "0.20.0",
+  "ref_requested": "latest",
+  "ref_resolved": "sha256:ebe7444e313a0d8db94fa541139826eaebe2b0abcd4900c6f73e750494910dca",
+  "task_count_in_dataset": 860,
+  "heldout_task_count": 5,
+  "include_mechanism": "harbor run -d <dataset>@<ref> -i <full_task_name> (fnmatch on PackageTaskId name swe-rebench/<id>)",
+  "heldout_task_names_full": [
+    "swe-rebench/nesquena__hermes-webui-330_interface",
+    "swe-rebench/pyinfra-dev__pyinfra-1679_interface",
+    "swe-rebench/copier-org__copier-2646",
+    "swe-rebench/olofk__fusesoc-776_interface",
+    "swe-rebench/sigma67__ytmusicapi-909_interface"
+  ],
+  "heldout_task_refs": {
+    "swe-rebench/nesquena__hermes-webui-330_interface": "sha256:32fa6f55229e4a29a0ce24d823a9f7b21340d731031334428d730be44b668444",
+    "swe-rebench/pyinfra-dev__pyinfra-1679_interface": "sha256:dca297528ebd09ef6ba00a5215a28dcc3d4721c93406a7d558ac5e58deefbe98",
+    "swe-rebench/copier-org__copier-2646": "sha256:dd5a7d3a1c330c52a906bc1e7567bf0e3853dd35dc8b2b4069f33381155af2b5",
+    "swe-rebench/olofk__fusesoc-776_interface": "sha256:c64b5018a138b7941daa22bc0b1156ee62fb5d0d6f0ca3ed8581759f5d9007f2",
+    "swe-rebench/sigma67__ytmusicapi-909_interface": "sha256:0ae897d34831274cdc8d8d25139898c0ef06074dc5c72982fac63b3123af9988"
+  },
+  "notes": "Package datasets use ref (content hash), not legacy name@version. Pin ref_resolved in held-out runs so trials are reproducible if latest moves."
+}

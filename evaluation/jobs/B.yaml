@@ -1,0 +1,17 @@
+# Configuration B — Pi pinned to cheapest pool model; routing extension NOT loaded.
+job_name: routed-harness-b
+jobs_dir: runs/harbor-b
+n_concurrent_trials: 1
+n_attempts: 1
+agents:
+  - import_path: evaluation.harbor_pi_agent:CopperlinePi
+    model_name: groq/openai/gpt-oss-20b
+    kwargs:
+      version: "1.8.0"
+      load_extension: false
+      routing: off
+      thinking: low
+    include_logs:
+      - copperline-loaded.json
+      - "copperline-traces/**"
+      - "pi/**"

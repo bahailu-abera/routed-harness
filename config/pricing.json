@@ -1,0 +1,79 @@
+{
+  "version": "1.0.0",
+  "verified_on": "2026-12-11",
+  "currency": "USD",
+  "unit": "per_1m_tokens",
+  "models": {
+    "google/gemini-3.8-flash": {
+      "provider": "google",
+      "model_id": "gemini-3.8-flash",
+      "uncached_input": 0.75,
+      "cached_input": 0.075,
+      "cache_creation": null,
+      "cache_storage_per_hour": 0.5,
+      "output": 3.75,
+      "reasoning_billed_as": "output",
+      "cache": {
+        "kind": "implicit",
+        "lifetime_hours_range": [0, 24],
+        "lifetime_note": "Best-effort TTL up to 24h in RAM; no guaranteed retention. Gemini 3 models: min 4096 input tokens for implicit caching.",
+        "min_prefix_tokens": 4096,
+        "write_premium": false,
+        "exact_prefix_match": true
+      },
+      "sources": [
+        {
+          "title": "Gemini Developer API pricing",
+          "url": "https://ai.google.dev/gemini-api/docs/pricing",
+          "verified_on": "2026-12-11",
+          "note": "Paid tier through 2026-12-31: input $0.75, output $3.75 (incl. thinking), context caching $0.075 + $0.50/1M/hour storage."
+        },
+        {
+          "title": "Context caching",
+          "url": "https://ai.google.dev/gemini-api/docs/caching",
+          "verified_on": "2026-12-11",
+          "note": "Implicit caching; Gemini 3 minimum 4096 tokens; no cache-write surcharge for implicit; best-effort TTL."
+        }
+      ]
+    },
+    "groq/openai/gpt-oss-20b": {
+      "provider": "groq",
+      "model_id": "openai/gpt-oss-20b",
+      "uncached_input": 0.17,
+      "cached_input": 0.09,
+      "cache_creation": null,
+      "cache_storage_per_hour": null,
+      "output": 0.36,
+      "reasoning_billed_as": "output",
+      "cache": {
+        "kind": "automatic",
+        "lifetime_hours_range": [2, 2],
+        "lifetime_note": "Cached data expires after 2 hours without use; exact prefix match; no write fee. Official cached input = $0.09/1M (model page), not a strict 50% of $0.17.",
+        "min_prefix_tokens": 1,
+        "write_premium": false,
+        "exact_prefix_match": true
+      },
+      "sources": [
+        {
+          "title": "Groq GPT OSS 20B model page",
+          "url": "https://console.groq.com/docs/model/openai%2Fgpt-oss-20b",
+          "verified_on": "2026-12-11",
+          "note": "Input $0.17 / Cached Input $0.09 / Output $0.36 per 1M tokens. Matches Pi 1.8.0 embedded groq.json (cacheRead: 0.09)."
+        },
+        {
+          "title": "Groq prompt caching",
+          "url": "https://console.groq.com/docs/prompt-caching",
+          "verified_on": "2026-12-11",
+          "note": "2h idle expiry; exact prefix match; no write fee. Prefer model-page cached rate over generic 50% heuristic."
+        }
+      ]
+    }
+  },
+  "notes": [
+    "Free-tier APIs are used for inference; commercial prices above are for estimated cost accounting only.",
+    "Token categories are mutually exclusive: uncached_input + cached_input + output (+ reasoning if separately reported).",
+    "When provider usage is missing a field, record it as unknown; never invent token counts.",
+    "Aligned with Pi 1.8.0 embedded catalog (google.json / groq.json) and official provider pages as of verified_on. Groq cached input is $0.09/1M (not 0.085).",
+    "Pi Usage.input is already uncached; see src/economics/usage.ts dialect detection."
+  ]
+}

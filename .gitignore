@@ -1,12 +1,16 @@
 # Dependencies
 node_modules/
 .venv/
+venv/
 __pycache__/
+*.pyc
 
 # Build artifacts
 dist/
 build/
+coverage/
 *.tsbuildinfo
+.pytest_cache/
 
 # Credentials
 .env
@@ -16,15 +20,60 @@ auth.json
 credentials.json
 *.pem
 *.key
+*.p12
 
 # Local agent state
 .pi/
+.pi-agent/
+.pi-sessions/
+
+# Runtime bundles
+evaluation/bundles/*
+!evaluation/bundles/README.md
+
+# Raw benchmark runs
+# Curated evaluation evidence will be added separately.
+runs/*
+!runs/.gitkeep
+!runs/README.md
+
+# Temporary and debug archives
+*.zip
+*.tar
+*.tar.gz
+*.patch
+*.tmp
+*.log
+*.gz
 
 # Editor files
 .vscode/
 .idea/
-
-# Temporary files
-*.tmp
 .DS_Store
-EOF
+
+# Local runtime state
+*.state.json
+
+# Benchmark runtime artifacts
+runs/*
+!runs/.gitkeep
+!runs/README.md
+
+# Runtime bundles
+evaluation/bundles/*
+!evaluation/bundles/README.md
+
+# Debug archives
+*.zip
+*.patch
+*.tar
+*.tar.gz
+*.gz
+*.log
+
+# Generated state
+*.state.json
+*.pyc
+coverage/
+.pytest_cache/
+.pi-agent/

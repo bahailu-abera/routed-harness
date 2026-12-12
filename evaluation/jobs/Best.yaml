@@ -1,0 +1,27 @@
+# Configuration Best — Pi + Copperline routing extension + frozen engine.
+# Extension load evidence: /logs/agent/copperline-loaded.json inside each trial.
+# Engine is overridden by evaluation/BEST_ENGINE.json via run_harbor.py --ae.
+job_name: routed-harness-best
+jobs_dir: runs/harbor-best
+n_concurrent_trials: 1
+n_attempts: 1
+agents:
+  - import_path: evaluation.harbor_pi_agent:CopperlinePi
+    model_name: copperline/auto
+    kwargs:
+      version: "1.8.0"
+      load_extension: true
+      routing: on
+      copperline_engine: rules
+      thinking: medium
+    env:
+      COPPERLINE_ROUTING: "on"
+      COPPERLINE_ENGINE: "rules"
+    include_logs:
+      - copperline-loaded.json
+      - "copperline-traces/**"
+      - "pi/**"
+artifacts:
+  - /logs/agent/copperline-loaded.json
+  - /logs/agent/copperline-traces
+  - /logs/agent/pi

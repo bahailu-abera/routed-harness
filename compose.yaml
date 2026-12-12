@@ -1,0 +1,33 @@
+services:
+  pi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: routed-harness-pi
+    container_name: routed-harness-pi
+    working_dir: /workspace
+
+    env_file:
+      - .env
+
+    volumes:
+      - ./src:/workspace/src:ro
+      - ./experiments:/workspace/experiments:ro
+      - ./config:/workspace/config:ro
+      - ./traces:/workspace/traces
+      - ./package.json:/workspace/package.json:ro
+      - ./node_modules:/workspace/node_modules:ro
+      - pi-workspace:/workspace/tasks
+
+    stdin_open: true
+    tty: true
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  pi-workspace:

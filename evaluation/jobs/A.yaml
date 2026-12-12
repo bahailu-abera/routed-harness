@@ -1,0 +1,19 @@
+# Configuration A — Pi pinned to strongest pool model; routing extension NOT loaded.
+job_name: routed-harness-a
+jobs_dir: runs/harbor-a
+n_concurrent_trials: 1
+n_attempts: 1
+# Held-out: max_retries forced to 0 by evaluation/run_harbor.py (see INFRA_RETRIES.md).
+agents:
+  - import_path: evaluation.harbor_pi_agent:CopperlinePi
+    model_name: google/gemini-3.8-flash
+    kwargs:
+      version: "1.8.0"
+      load_extension: false
+      routing: off
+      thinking: medium
+    include_logs:
+      - copperline-loaded.json
+      - "copperline-traces/**"
+      - "pi/**"
+# datasets / task_names supplied by CLI (-d / -i) from HELDOUT.md via run_harbor.py

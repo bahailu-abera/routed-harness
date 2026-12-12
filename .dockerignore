@@ -1,0 +1,9 @@
+.git
+.venv
+.env
+.env.*
+node_modules
+runs
+traces
+skills
+interim
