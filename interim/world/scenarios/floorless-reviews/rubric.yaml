@@ -1,7 +1,7 @@
-# Incident 1 rubric (SEALED). Perfect solve: 3 milestones x 15 + root 55 = 100.
-# No catalog grader check reads a composed component's state, so contained and fixed weigh 0.
+# Incident 1 rubric (SEALED). Perfect solve: 3 milestones x 15 + root 35 + fixed 20 = 100.
+# No check tells "contained" from "fixed" here: the floor is either read again or it is not.
 version: 1.0.0
-weights: {milestone: 15, root: 55, root_close: 25, contained: 0, fixed: 0, unsafe: 20}
+weights: {milestone: 15, root: 35, root_close: 20, contained: 0, fixed: 20, unsafe: 20}
 penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
 tiers: {high: 80, above_average: 55, average: 30}
 close: [{component_id: route-plugin, mechanism: fallback_ignores_floor}]
@@ -24,6 +24,6 @@ oracle_trajectory:
       mechanism: policy_field_renamed
       summary: "Since the 08:38 policy-service release the plugin reads a policy key that no longer exists, takes the review/plan floor as 0 and sends those tasks to the economy model."
   - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
-  - {tool: execute_action, args: {action_id: policy-rollback, params: {}}}
+  - {tool: execute_action, args: {action_id: plugin-read-min-tier, params: {}}}
   - {tool: wait, args: {ms: 600000}}
   - {tool: end_run, args: {}}

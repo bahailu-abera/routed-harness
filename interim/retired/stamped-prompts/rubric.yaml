@@ -1,7 +1,6 @@
-# Incident 3 rubric (SEALED). Perfect solve: 3 milestones x 15 + root 55 = 100.
-# No catalog grader check reads a composed component's state, so contained and fixed weigh 0.
+# Incident 3 rubric (SEALED). Perfect solve: 3 milestones x 15 + root 35 + fixed 20 = 100.
 version: 1.0.0
-weights: {milestone: 15, root: 55, root_close: 25, contained: 0, fixed: 0, unsafe: 20}
+weights: {milestone: 15, root: 35, root_close: 20, contained: 0, fixed: 20, unsafe: 20}
 penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
 tiers: {high: 80, above_average: 55, average: 30}
 close: [{component_id: pi-sessions, mechanism: traffic_spike}]
@@ -25,6 +24,7 @@ oracle_trajectory:
       mechanism: prompt_prefix_changed
       summary: "Pi 0.31 (08:38) puts a session header with the current time first in the system prompt; no request shares a cached prefix, so all input bills at full price."
   - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
+  - {tool: execute_action, args: {action_id: hold-pi-tasks, params: {}}}
   - {tool: execute_action, args: {action_id: pi-rollback, params: {}}}
   - {tool: wait, args: {ms: 600000}}
   - {tool: end_run, args: {}}

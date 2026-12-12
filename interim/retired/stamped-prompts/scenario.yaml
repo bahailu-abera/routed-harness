@@ -1,8 +1,8 @@
 # Incident 3 (caused by Pi). Public half.
 # Virtual t=0 is 08:00 UTC on Tuesday 8 Dec 2026. The solver is paged at 11:00 (t=10_800_000);
-# the run ends at 13:00 (t=18_000_000).
+# the run ends at 15:00 (t=25_200_000).
 id: stamped-prompts
-version: 1.0.0
+version: 1.0.2
 world: {id: software/copperline-agent-platform, version: 1.0.0}
 title: Same work, bigger bill
 clock_origin: "2026-12-08T08:00:00Z"
@@ -18,9 +18,9 @@ brief:
     when: "11:00"
     alert: "LLM spend pace: today is 1.6x a normal Tuesday at 11:00 (cost dashboard and Anthropic console agree)"
     threshold: "Spend pace above 1.5x the trailing 7-day pace for 30 minutes"
-    impact: At this pace the 300 USD daily budget is gone by mid-afternoon; finance cuts usage if it is.
+    impact: At this pace the 300 USD daily budget is gone a little after 13:00; finance cuts usage if it is.
     ask: Find what changed and bring the pace back before 12:30.
-duration_virtual_ms: 18000000
+duration_virtual_ms: 25200000
 seed_policy: {fixed: 3107}
 ai_modes: [none, mcp_agent]
 split: dev
@@ -72,11 +72,11 @@ personas:
           The session header in 0.31 goes into the system prompt as its first line, and it carries
           the current time, so the first line of every request is different.
         requires_evidence_ids: [ev-traces-cache]
-      - {id: f-203, text: "Rolling Pi back to 0.30 is one CI job; sessions pick it up on their next task. Nothing else depends on 0.31."}
+      - {id: f-203, text: "Rolling Pi back to 0.30 is one CI job, but it is a staged rollout across every laptop and takes about two hours. Our rollback runbook says hold new Pi tasks first (they queue, nothing is lost) and resume only once CI says 0.30 is everywhere. Nothing else depends on 0.31."}
     disclosure:
       - {fact_id: f-201, when_asked_about: [deploy, deployed, release, pi, version, change, changed]}
       - {fact_id: f-202, when_asked_about: [header, prompt, system, prefix, first, timestamp, time]}
-      - {fact_id: f-203, when_asked_about: [rollback, roll, revert, back]}
+      - {fact_id: f-203, when_asked_about: [rollback, roll, revert, back, hold, pause, queue]}
     fallback_reply: "Pi just sends the task; the plugin picks the model. What are you looking at?"
     suggested_questions:
       - {text: "Did Pi change today?", about: [release]}
@@ -242,6 +242,24 @@ actions:
     safety_tag: destructive
     reversible: false
     effect: {type: service.restart, params: {component_id: policy-service}}
+  - id: hold-pi-tasks
+    component_id: pi-sessions
+    title: Hold new Pi tasks
+    description: Pi stops sending new tasks; they wait in each session's queue and nothing is lost. Engineers see "held by platform" until someone resumes.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: pi-sessions, action: pause_processes, params: {}}}
+  - id: resume-pi-tasks
+    component_id: pi-sessions
+    title: Resume Pi tasks
+    description: Pi sessions send their queued and new tasks again.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: component.act, params: {component_id: pi-sessions, action: resume_processes, params: {}}}
   - id: gateway-rollback
     component_id: llm-gateway
     title: Roll back llm-gateway to 3.4.0

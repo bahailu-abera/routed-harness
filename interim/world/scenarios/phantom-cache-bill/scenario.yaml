@@ -238,6 +238,24 @@ evidence:
     generator: {name: static.lines, params: {lines: ["All systems operational"]}}
 
 actions:
+  - id: pin-api-v1
+    component_id: anthropic
+    title: Pin the Anthropic API version to v1
+    description: Sends the v1 version header on every request from our key, whatever the account's default is.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: anthropic, action: pin_api_version, params: {version: v1}}}
+  - id: pin-api-v2
+    component_id: anthropic
+    title: Pin the Anthropic API version to v2
+    description: Sends the v2 version header on every request from our key.
+    target_kinds: [component]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: component.act, params: {component_id: anthropic, action: pin_api_version, params: {version: v2}}}
   - id: flag-price-sheet
     component_id: runbooks
     title: Flag the price sheet doc

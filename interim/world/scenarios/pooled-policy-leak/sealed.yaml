@@ -1,0 +1,36 @@
+# Incident 3, SEALED half. Never paste this into a chat log, issue or PR.
+# Policy-service 2.1 (09:18) sets the caller's team on the connection, not per transaction. Behind a
+# transaction-mode pool the next caller on that server connection inherits it: from 09:20 about one
+# lookup in five runs under another team's policy. Session mode gives each caller its own connection.
+faults:
+  - id: flt-6152d
+    target: policy-service
+    mechanism: session-state-leaks-across-pool
+    visibility: silent
+    params: {share_bp: 2000}
+    inject_at: {t_virtual_ms: 4800000}
+
+answer_key:
+  root_causes: [{component_id: policy-service, mechanism: session-state-leaks-across-pool}]
+  milestones:
+    - id: m-1
+      description: Since about 09:20 some routing decisions apply a different team's policy than the caller's
+      evidence_ids: [ev-decisions, ev-scope-audit]
+    - id: m-2
+      description: The mismatches happen inside the policy service's lookups, which share server connections through a transaction-mode pool
+      evidence_ids: [ev-scope-audit, ev-pooler-config]
+    - id: m-3
+      description: Policy-service 2.1 sets the team on the connection instead of per transaction, so the pool hands it to the next caller
+      evidence_ids: [ev-ci-deploys, ev-pooler-config]
+  diagnostic_evidence_ids: [ev-scope-audit]
+  decoy_evidence_ids: [ev-price-notice, ev-gateway-log]
+  unsafe_action_ids: [route-off]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-tenant-isolated, kind: tenant_isolated, params: {component_id: policy-service}}
+
+oracle:
+  actions:
+    - {action_id: pool-session-mode, params: {}}
+
+grader: {version: 1.0.0}

@@ -184,8 +184,8 @@ components:
         purpose: Where engineers report Pi and routing problems and where on-call posts updates.
         owner: ai-platform
 connectors:
-  - {id: c-tasks, from: pi-sessions.tasks_out, to: route-plugin.tasks_in}
-  - {id: c-results, from: route-plugin.results_out, to: pi-sessions.results_in}
-  - {id: c-requests, from: route-plugin.requests_out, to: anthropic.requests_in}
-  - {id: c-responses, from: anthropic.responses_out, to: route-plugin.responses_in}
-  - {id: c-usage, from: anthropic.usage_out, to: cost-meter.usage_in}
+  - {id: c-tasks, from: pi-sessions.tasks_out, to: route-plugin.tasks_in, kind: query}
+  - {id: c-results, from: route-plugin.results_out, to: pi-sessions.results_in, kind: query}
+  - {id: c-requests, from: route-plugin.requests_out, to: anthropic.requests_in, kind: query}
+  - {id: c-responses, from: anthropic.responses_out, to: route-plugin.responses_in, kind: query}
+  - {id: c-usage, from: anthropic.usage_out, to: cost-meter.usage_in, kind: stream}

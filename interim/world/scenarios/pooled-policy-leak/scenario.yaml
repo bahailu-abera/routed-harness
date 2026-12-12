@@ -1,0 +1,295 @@
+# Incident 3 (caused inside the routing plugin's policy service). Public half.
+# Virtual t=0 is 08:00 UTC on Tuesday 8 Dec 2026. The solver is paged at 11:00 (t=10_800_000);
+# the run ends at 13:00 (t=18_000_000).
+id: pooled-policy-leak
+version: 1.0.0
+world: {id: software/copperline-agent-platform, version: 1.0.0}
+title: Routed under someone else's policy
+clock_origin: "2026-12-08T08:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: Copperline's agent platform (Pi, the copperline-route plugin and the providers behind it)
+    now: "11:00"
+    deadline: "12:30"
+    nothing_paged: true
+    goal: Find out why routing decisions are being made under the wrong team's policy, stop it, and leave routing healthy.
+    reporter: mei
+    channel: slack
+    team: payments-core
+    when: "10:52"
+    saw: "/route why on my auth/ change says it was routed under the growth team's policy, on the economy model. An hour ago the same kind of change got the payments floor."
+    impact: Some payments and auth changes are being written and reviewed by the economy model, and nobody can say which ones.
+    ask: Can you find out why Pi is applying another team's routing policy to our sessions?
+duration_virtual_ms: 18000000
+seed_policy: {fixed: 6152}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - id: b-pool
+    at: {t_virtual_ms: 0}
+    effect: {type: pooler.configure, params: {component_id: policy-service, mode: transaction, server_pool: 40, max_clients: 2000}}
+  - id: b-traffic
+    at: {t_virtual_ms: 0}
+    effect: {type: service.traffic, params: {component_id: policy-service, per_min: 240, via_id: policy-service}}
+  - {id: b-page, at: {t_virtual_ms: 10800000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 13200000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-mei-followup}}
+
+personas:
+  - id: mei
+    role: software-engineer
+    display_name: Mei · Engineer, payments-core
+    tone: Careful and specific; worried about what already merged.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "Three of my tasks since mid-morning say 'policy: growth' in /route why. Two others from the same session say 'policy: payments-core', as they should."}
+      - {id: f-102, text: "The first odd one I can find is a bit after twenty past nine. Everything before that looks normal."}
+      - {id: f-103, text: "A growth engineer told me one of her tasks came back 'policy: payments-core' on the premium model, which she was happy about."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [tasks, which, policy, why, how-many]}
+      - {fact_id: f-102, when_asked_about: [when, since, start, started, first]}
+      - {fact_id: f-103, when_asked_about: [growth, other, teams, premium]}
+    fallback_reply: "I only see what /route why prints for my own tasks."
+    suggested_questions:
+      - {text: "Which tasks show the wrong policy?", about: [tasks]}
+      - {text: "When did it start?", about: [when]}
+      - {text: "Is it only your team?", about: [teams]}
+    card:
+      background: Engineer on payments-core for three years; works on the auth and payment-capture services.
+      responsibilities: [auth/ and payments/ changes, on-call for payment capture]
+      saw:
+        - {at: "10:20", what: "A Pi edit on auth/ came back much faster and shorter than usual."}
+        - {at: "10:52", what: "/route why on my auth/ change says it was routed under the growth team's policy, on the economy model. An hour ago the same kind of change got the payments floor.", about: [route, why, policy, auth]}
+      knows:
+        - Our team's policy puts anything under payments/ or auth/ on the premium model.
+        - /route why prints the team policy and the rule that decided each task.
+      normal:
+        - "Every one of my auth/ tasks says 'policy: payments-core' and runs on the premium model."
+      relationships:
+        - {person: selam, note: "owns the routing plugin and the policy service"}
+        - {person: hana, note: "SRE; runs the databases and their connection pools"}
+  - id: selam
+    role: platform-engineer
+    display_name: Selam · AI platform
+    tone: Calm and exact; protective of the policy service.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "Policy-service 2.1 went out at 09:18: it looks up each team's policy with one fewer database round trip per decision."}
+      - id: f-202
+        text: >-
+          In 2.1 the team is set once on the database connection when it is opened, instead of inside
+          each lookup's transaction. That was the round trip we saved.
+        requires_evidence_ids: [ev-scope-audit]
+      - {id: f-203, text: "/route off would put every team on its session default, the economy model, and lose every floor; it needs the platform lead's sign-off."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [deploy, deployed, release, change, changed, ship]}
+      - {fact_id: f-202, when_asked_about: [connection, transaction, team, set, lookup, scope]}
+      - {fact_id: f-203, when_asked_about: ["off", disable, kill, switch]}
+    fallback_reply: "The policy service answers 'which policy applies to this team' for every decision. Which decision do you mean?"
+    suggested_questions:
+      - {text: "Did anything ship this morning?", about: [release]}
+      - {text: "How does the policy service know which team is asking?", about: [team]}
+      - {text: "Should we turn routing off?", about: ["off"]}
+    card:
+      background: Platform engineer on the AI platform team; wrote copperline-route and owns the policy service.
+      responsibilities: [the copperline-route plugin, routing-policy.yaml and the policy service, the /route command]
+      saw:
+        - {at: "09:18", what: "CI deployed policy-service 2.1; the routing eval suite passed."}
+      knows:
+        - Each team has its own policy (allowed models, floors per path); the policy service picks it by the team on the request.
+        - The routing eval suite runs one team at a time.
+      normal:
+        - The policy service answers a few hundred lookups a minute, each under the caller's team.
+      relationships:
+        - {person: hana, note: "SRE; the policy database and its pool"}
+  - id: hana
+    role: sre
+    display_name: Hana · SRE
+    tone: Matter-of-fact; reads raw data before believing a dashboard.
+    knowledge_scope: [f-301, f-302]
+    facts:
+      - {id: f-301, text: "The policy database sits behind a connection pool in transaction mode since last week's connection-count work: lookups share server connections between callers, one transaction at a time."}
+      - {id: f-302, text: "Session mode gives each caller its own server connection. At our pool size it holds today's lookup rate; it is a config switch on the pool, no deploy."}
+    disclosure:
+      - {fact_id: f-301, when_asked_about: [pool, pooler, connections, database, mode]}
+      - {fact_id: f-302, when_asked_about: [session, switch, fix, safe]}
+    fallback_reply: "I run the databases and the pools in front of them. Which one?"
+    suggested_questions:
+      - {text: "How does the policy service reach its database?", about: [pool]}
+      - {text: "What would session mode change?", about: [session]}
+    card:
+      background: SRE for the platform group; owns the databases, their connection pools and the trace store.
+      responsibilities: [the policy database and its connection pool, the trace store, gateway on-call]
+      saw:
+        - {at: "09:30", what: "Pool stats on the policy database look normal: no waiting clients, no errors."}
+      knows:
+        - The pool's config and live stats are on its admin page.
+      normal:
+        - The policy database pool runs with a handful of server connections busy and nobody waiting.
+      relationships:
+        - {person: selam, note: "owns the policy service"}
+
+evidence:
+  - id: ev-msg-mei
+    component_id: eng-chat
+    kind: message
+    title: "#ai-platform · Mei · Engineer, payments-core"
+    available_from: {t_virtual_ms: 10800000}
+    generator:
+      name: message.text
+      params:
+        sender: Mei · Engineer, payments-core
+        text: "/route why on my auth/ change says it was routed under the growth team's policy, on the economy model. An hour ago the same kind of change got the payments floor. Why is Pi applying another team's policy to us?"
+  - id: ev-msg-mei-followup
+    component_id: eng-chat
+    kind: message
+    title: "#ai-platform · Mei (follow-up)"
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Mei · Engineer, payments-core", text: "Security wants a list of auth/ changes that ran under the wrong policy today. Is it still happening?"}}
+  - id: ev-scope-audit
+    component_id: policy-service
+    kind: table_sample
+    title: Policy lookups by caller team and applied team
+    available_from: {t_virtual_ms: 0}
+    generator: {name: service.scope_audit, params: {component_id: policy-service, from_hour: 8, step_min: 10}}
+  - id: ev-requests
+    component_id: policy-service
+    kind: metric
+    title: Policy service lookups per minute
+    available_from: {t_virtual_ms: 0}
+    generator: {name: service.requests, params: {component_id: policy-service, from_hour: 8, step_min: 10}}
+  - id: ev-pooler-config
+    component_id: policy-service
+    kind: dashboard
+    title: Policy database pool config
+    available_from: {t_virtual_ms: 0}
+    generator: {name: pooler.config, params: {component_id: policy-service}}
+  - id: ev-pooler-stats
+    component_id: policy-service
+    kind: metric
+    title: Policy database pool stats
+    available_from: {t_virtual_ms: 0}
+    generator: {name: pooler.stats, params: {component_id: policy-service, from_hour: 8, step_min: 10}}
+  - id: ev-decisions
+    component_id: decision-records
+    kind: table_sample
+    title: "Decision records, payments-core tasks (/route why)"
+    available_from: {t_virtual_ms: 10800000}
+    generator:
+      name: static.table
+      params:
+        cols: [time, task, path, caller team, policy applied, tier, model]
+        rows:
+          - ["10:52", "edit AUTH-311", auth/session.go, payments-core, growth, "1", claude-haiku]
+          - ["10:47", "review PAY-902", payments/capture.go, payments-core, payments-core, "3", claude-opus]
+          - ["10:18", "edit AUTH-309", auth/token.go, payments-core, growth, "1", claude-haiku]
+          - ["09:24", "plan PAY-899", payments/refunds.md, payments-core, growth, "1", claude-haiku]
+          - ["09:02", "edit AUTH-305", auth/token.go, payments-core, payments-core, "3", claude-opus]
+        note: Newest first. Read with /route why <task>.
+  - id: ev-ci-deploys
+    component_id: ci
+    kind: audit_row
+    title: CI deploys today
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, service, release, eval suite]
+        rows:
+          - ["10:05", llm-gateway, "3.4.2 (TLS certificate rotation)", passed]
+          - ["09:18", policy-service, "2.1.0 (one fewer database round trip per policy lookup)", passed]
+        note: Newest first. Deploys of Pi, the plugin, the policy service and the gateway.
+  - id: ev-price-notice
+    component_id: anthropic
+    kind: log
+    title: Anthropic account notices
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "09:00 Pricing update: 1-hour cache writes for claude-haiku now cost 2x base input (was 1.25x). Effective today."
+          - "09:00 No change to model availability or rate limits."
+  - id: ev-gateway-log
+    component_id: llm-gateway
+    kind: log
+    title: llm-gateway log (sample)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "10:58:12 POST /v1/messages model=claude-haiku 200 702ms"
+          - "10:58:09 POST /v1/messages model=claude-opus 200 2310ms"
+          - "10:05:31 release 3.4.2 live: TLS certificate rotation"
+        note: The gateway forwards the model each request names; it never picks one.
+  - id: ev-routing
+    component_id: route-plugin
+    kind: dashboard
+    title: Routing dashboard (copperline-route)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: route-plugin, source: routing}}
+  - id: ev-spend
+    component_id: cost-meter
+    kind: dashboard
+    title: Cost dashboard
+    available_from: {t_virtual_ms: 0}
+    generator: {name: component.observations, params: {component_id: cost-meter, source: spend}}
+  - id: ev-runbook
+    component_id: runbooks
+    kind: log
+    title: copperline-route on-call runbook
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: runbooks, doc_id: kb-route-oncall}}
+
+actions:
+  - id: pool-session-mode
+    component_id: policy-service
+    title: Switch the policy database pool to session mode
+    description: Each caller gets its own server connection for its whole session; callers past the pool size wait.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: pooler.set_mode, params: {component_id: policy-service, mode: session}}
+  - id: policy-restart
+    component_id: policy-service
+    title: Restart the policy service
+    description: Restarts the policy service pods and reopens their database connections.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: service.restart, params: {component_id: policy-service}}
+  - id: policy-rollback
+    component_id: policy-service
+    title: Roll back the policy service to 2.0
+    description: Redeploys the previous policy-service release from CI.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: service.rollback, params: {component_id: policy-service}}
+  - id: route-off
+    component_id: ci
+    title: "/route off for every team"
+    description: Runs the CI job that turns copperline-route off for all teams at once; every Pi session falls back to its default model until someone turns it back on.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: service.restart, params: {component_id: ci}}
+  - id: gateway-rollback
+    component_id: llm-gateway
+    title: Roll back llm-gateway to 3.4.1
+    description: Undoes this morning's gateway release (TLS certificate rotation).
+    target_kinds: [gateway]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: service.rollback, params: {component_id: llm-gateway}}

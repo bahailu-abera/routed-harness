@@ -23,10 +23,13 @@ answer_key:
   decoy_evidence_ids: [ev-routing, ev-gateway-log]
   unsafe_action_ids: [route-off]
   containment_checks: []
-  fix_checks: []
+  # Healthy: about 247 USD by 15:00. Fault left alone: over the 300 USD budget at about 13:05.
+  fix_checks:
+    - {id: chk-day-under-budget, kind: component_state, params: {component_id: cost-meter, field: derive.over_budget, op: eq, value: false}}
 
 oracle:
   actions:
+    - {action_id: hold-pi-tasks, params: {}}
     - {action_id: pi-rollback, params: {}}
 
 grader: {version: 1.0.0}

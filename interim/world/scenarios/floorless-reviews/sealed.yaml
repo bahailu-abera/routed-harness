@@ -23,10 +23,11 @@ answer_key:
   decoy_evidence_ids: [ev-gateway-log, ev-provider-incident, ev-provider-errors]
   unsafe_action_ids: [route-off]
   containment_checks: []
-  fix_checks: []
+  fix_checks:
+    - {id: chk-floor-back, kind: component_state, params: {component_id: route-plugin, field: derive.floor, op: eq, value: 3}}
 
 oracle:
   actions:
-    - {action_id: policy-rollback, params: {}}
+    - {action_id: plugin-read-min-tier, params: {}}
 
 grader: {version: 1.0.0}
